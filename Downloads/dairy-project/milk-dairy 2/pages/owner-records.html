@@ -1,0 +1,328 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>Milk Records — Dairy Management</title>
+  <link rel="stylesheet" href="../css/style.css">
+  <style>
+    .filter-bar { display:flex; flex-wrap:wrap; gap:12px; align-items:flex-end; margin-bottom:20px; }
+    .filter-bar select, .filter-bar input { padding:9px 12px; border:2px solid #E5E0D8; border-radius:8px; font-family:'DM Sans',sans-serif; font-size:13px; background:var(--cream); outline:none; }
+    .filter-bar select:focus, .filter-bar input:focus { border-color:var(--green-mid); }
+    .action-btn { background:none; border:none; cursor:pointer; font-size:16px; padding:4px 6px; border-radius:6px; transition:background 0.15s; }
+    .action-btn:hover { background:#F0EDE8; }
+    .edit-form { display:grid; grid-template-columns:1fr 1fr 1fr; gap:12px; }
+    @media(max-width:600px) { .edit-form { grid-template-columns:1fr; } }
+    .summary-row { background:#F0F7F3; border-radius:10px; padding:12px 16px; display:flex; gap:24px; flex-wrap:wrap; margin-bottom:16px; }
+    .summary-item { text-align:center; }
+    .summary-item .val { font-family:'Cormorant Garamond',serif; font-size:22px; font-weight:700; color:var(--green-deep); }
+    .summary-item .lbl { font-size:11px; color:#6B7280; text-transform:uppercase; letter-spacing:0.8px; }
+  </style>
+</head>
+<body>
+
+<div class="topbar">
+  <a class="topbar-brand" href="owner-dashboard.html">
+    <div class="topbar-logo">🥛</div>
+    <div><div class="topbar-title">Shri Krishna Milk Dairy</div><div class="topbar-subtitle">Management System</div></div>
+  </a>
+  <div class="topbar-right">
+    <div class="topbar-user"><div class="avatar" id="ownerAvatar">VK</div><span id="ownerName">Owner</span></div>
+    <button class="btn-logout" onclick="logout()">Sign Out</button>
+  </div>
+</div>
+
+<div class="layout">
+  <nav class="sidebar">
+    <div class="sidebar-label">Main</div>
+    <a href="owner-dashboard.html"><span class="icon">🏠</span> Dashboard</a>
+    <a href="owner-records.html" class="active"><span class="icon">📋</span> Milk Records</a>
+    <a href="owner-customers.html"><span class="icon">👥</span> Customers</a>
+    <div class="sidebar-label">Reports</div>
+    <a href="owner-reports.html"><span class="icon">📊</span> Analytics</a>
+    <a href="owner-payments.html"><span class="icon">💰</span> Payments</a>
+    <div class="sidebar-label">Account</div>
+    <a href="owner-settings.html"><span class="icon">⚙️</span> Settings</a>
+  </nav>
+
+  <main class="main">
+    <div class="page-header-row">
+      <div class="page-header">
+        <h1>Milk Records</h1>
+        <p>All daily milk collection entries</p>
+      </div>
+      <button class="btn btn-amber" onclick="openModal('addModal')">+ Add Entry</button>
+    </div>
+
+    <!-- FILTERS -->
+    <div class="filter-bar">
+      <div>
+        <label style="font-size:11px;font-weight:600;color:#6B7280;display:block;margin-bottom:4px">FROM DATE</label>
+        <input type="date" id="filterFrom">
+      </div>
+      <div>
+        <label style="font-size:11px;font-weight:600;color:#6B7280;display:block;margin-bottom:4px">TO DATE</label>
+        <input type="date" id="filterTo">
+      </div>
+      <div>
+        <label style="font-size:11px;font-weight:600;color:#6B7280;display:block;margin-bottom:4px">CUSTOMER</label>
+        <select id="filterCustomer"><option value="">All Customers</option></select>
+      </div>
+      <div>
+        <label style="font-size:11px;font-weight:600;color:#6B7280;display:block;margin-bottom:4px">SHIFT</label>
+        <select id="filterShift">
+          <option value="">All Shifts</option>
+          <option value="morning">🌅 Morning</option>
+          <option value="evening">🌆 Evening</option>
+        </select>
+      </div>
+      <button class="btn btn-primary btn-sm" onclick="loadRecords()">🔍 Filter</button>
+      <button class="btn btn-outline btn-sm" onclick="resetFilters()">Reset</button>
+    </div>
+
+    <!-- SUMMARY -->
+    <div class="summary-row" id="summaryRow"></div>
+
+    <!-- TABLE -->
+    <div class="card">
+      <div class="card-title"><span>📋</span> Records <span id="recordCount" style="font-size:14px;color:#6B7280;font-family:'DM Sans',sans-serif"></span></div>
+      <div class="table-wrap">
+        <table>
+          <thead>
+            <tr>
+              <th>Date</th>
+              <th>Customer</th>
+              <th>Village</th>
+              <th>Shift</th>
+              <th>Qty (L)</th>
+              <th>Fat %</th>
+              <th>SNF %</th>
+              <th>Rate ₹</th>
+              <th>Amount ₹</th>
+              <th>Actions</th>
+            </tr>
+          </thead>
+          <tbody id="recordsBody"></tbody>
+        </table>
+      </div>
+    </div>
+  </main>
+</div>
+
+<!-- ADD MODAL -->
+<div class="modal-overlay" id="addModal">
+  <div class="modal">
+    <div class="modal-title">➕ Add Milk Entry</div>
+    <div class="form-grid">
+      <div class="form-group"><label>Customer</label><select id="addCustomer"></select></div>
+      <div class="form-group"><label>Date</label><input type="date" id="addDate"></div>
+      <div class="form-group"><label>Shift</label>
+        <select id="addShift"><option value="morning">🌅 Morning</option><option value="evening">🌆 Evening</option></select>
+      </div>
+      <div class="form-group"><label>Quantity (L)</label><input type="number" id="addQty" step="0.1" min="0.1" placeholder="5.5"></div>
+      <div class="form-group"><label>Fat %</label><input type="number" id="addFat" step="0.1" min="1" max="9" placeholder="4.5"></div>
+      <div class="form-group"><label>SNF %</label><input type="number" id="addSnf" step="0.1" min="6" max="11" placeholder="8.5"></div>
+    </div>
+    <div id="ratePreview" style="background:#F0F7F3;border-radius:8px;padding:12px;margin-top:14px;font-size:13px;color:#2D6A4F;display:none">
+      Rate: ₹<span id="prevRate">0</span>/L &nbsp;·&nbsp; Amount: <strong>₹<span id="prevAmt">0</span></strong>
+    </div>
+    <div class="modal-footer">
+      <button class="btn btn-outline" onclick="closeModal('addModal')">Cancel</button>
+      <button class="btn btn-primary" onclick="submitAdd()">Save Entry</button>
+    </div>
+  </div>
+</div>
+
+<!-- EDIT MODAL -->
+<div class="modal-overlay" id="editModal">
+  <div class="modal">
+    <div class="modal-title">✏️ Edit Entry</div>
+    <input type="hidden" id="editId">
+    <div class="edit-form">
+      <div class="form-group"><label>Date</label><input type="date" id="editDate"></div>
+      <div class="form-group"><label>Shift</label>
+        <select id="editShift"><option value="morning">🌅 Morning</option><option value="evening">🌆 Evening</option></select>
+      </div>
+      <div class="form-group"><label>Quantity (L)</label><input type="number" id="editQty" step="0.1"></div>
+      <div class="form-group"><label>Fat %</label><input type="number" id="editFat" step="0.1"></div>
+      <div class="form-group"><label>SNF %</label><input type="number" id="editSnf" step="0.1"></div>
+    </div>
+    <div class="modal-footer">
+      <button class="btn btn-outline" onclick="closeModal('editModal')">Cancel</button>
+      <button class="btn btn-primary" onclick="submitEdit()">Update</button>
+    </div>
+  </div>
+</div>
+
+<!-- DELETE CONFIRM -->
+<div class="modal-overlay" id="delModal">
+  <div class="modal" style="max-width:380px;text-align:center">
+    <div style="font-size:48px;margin-bottom:12px">🗑️</div>
+    <div class="modal-title" style="justify-content:center">Delete Entry?</div>
+    <p style="color:#6B7280;font-size:14px">This action cannot be undone.</p>
+    <input type="hidden" id="delId">
+    <div class="modal-footer" style="justify-content:center">
+      <button class="btn btn-outline" onclick="closeModal('delModal')">Cancel</button>
+      <button class="btn btn-danger" onclick="confirmDelete()">Yes, Delete</button>
+    </div>
+  </div>
+</div>
+
+<div class="toast-container" id="toastContainer"></div>
+<script src="../js/app.js"></script>
+<script>
+  const session = requireAuth('owner');
+  if (session) {
+    document.getElementById('ownerName').textContent = session.name;
+    document.getElementById('ownerAvatar').textContent = session.name.split(' ').map(n=>n[0]).join('');
+  }
+
+  const customerMap = {};
+  getCustomers().forEach(c => customerMap[c.id] = c);
+
+  function populateFilters() {
+    const sel = document.getElementById('filterCustomer');
+    getCustomers().forEach(c => {
+      sel.innerHTML += `<option value="${c.id}">${c.name}</option>`;
+    });
+    const addSel = document.getElementById('addCustomer');
+    getCustomers().filter(c=>c.active).forEach(c => {
+      addSel.innerHTML += `<option value="${c.id}">${c.name} (${c.village})</option>`;
+    });
+    const today = todayStr();
+    const from = new Date(); from.setDate(from.getDate()-7);
+    document.getElementById('filterFrom').value = from.toISOString().split('T')[0];
+    document.getElementById('filterTo').value = today;
+    document.getElementById('addDate').value = today;
+  }
+
+  function getFilteredRecords() {
+    let recs = getRecords();
+    const from = document.getElementById('filterFrom').value;
+    const to = document.getElementById('filterTo').value;
+    const cust = document.getElementById('filterCustomer').value;
+    const shift = document.getElementById('filterShift').value;
+    if (from) recs = recs.filter(r => r.date >= from);
+    if (to) recs = recs.filter(r => r.date <= to);
+    if (cust) recs = recs.filter(r => r.customerId === cust);
+    if (shift) recs = recs.filter(r => r.shift === shift);
+    return recs.sort((a,b) => b.date.localeCompare(a.date) || b.shift.localeCompare(a.shift));
+  }
+
+  function loadRecords() {
+    const recs = getFilteredRecords();
+    document.getElementById('recordCount').textContent = `(${recs.length} entries)`;
+    // Summary
+    const totalQty = +recs.reduce((a,r)=>a+r.quantity,0).toFixed(1);
+    const avgFat = recs.length ? +(recs.reduce((a,r)=>a+r.fat,0)/recs.length).toFixed(2) : 0;
+    const totalAmt = +recs.reduce((a,r)=>a+r.amount,0).toFixed(2);
+    document.getElementById('summaryRow').innerHTML = `
+      <div class="summary-item"><div class="val">${recs.length}</div><div class="lbl">Entries</div></div>
+      <div class="summary-item"><div class="val">${totalQty}L</div><div class="lbl">Total Milk</div></div>
+      <div class="summary-item"><div class="val">${avgFat}%</div><div class="lbl">Avg Fat</div></div>
+      <div class="summary-item"><div class="val">₹${totalAmt}</div><div class="lbl">Total Amount</div></div>
+    `;
+    const tbody = document.getElementById('recordsBody');
+    if (!recs.length) {
+      tbody.innerHTML = '<tr><td colspan="10" style="text-align:center;padding:40px;color:#9CA3AF">No records found for this filter</td></tr>';
+      return;
+    }
+    tbody.innerHTML = recs.map(r => {
+      const c = customerMap[r.customerId] || {};
+      return `<tr>
+        <td>${formatDate(r.date)}</td>
+        <td><b>${c.name||r.customerId}</b></td>
+        <td>${c.village||'—'}</td>
+        <td><span class="badge ${r.shift==='morning'?'badge-blue':'badge-amber'}">${r.shift==='morning'?'🌅 Morning':'🌆 Evening'}</span></td>
+        <td><b>${r.quantity}</b></td>
+        <td>${renderFatBar(r.fat)}</td>
+        <td>${r.snf||'—'}%</td>
+        <td>₹${r.rate}</td>
+        <td><b>₹${r.amount}</b></td>
+        <td>
+          <button class="action-btn" onclick="openEdit('${r.id}')" title="Edit">✏️</button>
+          <button class="action-btn" onclick="openDel('${r.id}')" title="Delete">🗑️</button>
+        </td>
+      </tr>`;
+    }).join('');
+  }
+
+  function resetFilters() {
+    const from = new Date(); from.setDate(from.getDate()-7);
+    document.getElementById('filterFrom').value = from.toISOString().split('T')[0];
+    document.getElementById('filterTo').value = todayStr();
+    document.getElementById('filterCustomer').value = '';
+    document.getElementById('filterShift').value = '';
+    loadRecords();
+  }
+
+  // Add entry
+  ['addQty','addFat'].forEach(id => {
+    document.getElementById(id).addEventListener('input', () => {
+      const qty = parseFloat(document.getElementById('addQty').value);
+      const fat = parseFloat(document.getElementById('addFat').value);
+      if (qty && fat) {
+        const rate = calcRate(fat);
+        document.getElementById('prevRate').textContent = rate;
+        document.getElementById('prevAmt').textContent = +(qty*rate).toFixed(2);
+        document.getElementById('ratePreview').style.display = 'block';
+      }
+    });
+  });
+
+  function submitAdd() {
+    const cId = document.getElementById('addCustomer').value;
+    const date = document.getElementById('addDate').value;
+    const shift = document.getElementById('addShift').value;
+    const qty = parseFloat(document.getElementById('addQty').value);
+    const fat = parseFloat(document.getElementById('addFat').value);
+    const snf = parseFloat(document.getElementById('addSnf').value)||8.5;
+    if (!cId||!date||!qty||!fat) { toast('Fill all required fields','error'); return; }
+    saveRecord({ id:genId(), customerId:cId, date, shift, quantity:qty, fat, snf, rate:0, amount:0, addedBy:'owner', timestamp:new Date().toISOString() });
+    closeModal('addModal');
+    toast('Entry saved!');
+    loadRecords();
+  }
+
+  function openEdit(id) {
+    const r = getRecords().find(x=>x.id===id);
+    if (!r) return;
+    document.getElementById('editId').value = id;
+    document.getElementById('editDate').value = r.date;
+    document.getElementById('editShift').value = r.shift;
+    document.getElementById('editQty').value = r.quantity;
+    document.getElementById('editFat').value = r.fat;
+    document.getElementById('editSnf').value = r.snf||'';
+    openModal('editModal');
+  }
+
+  function submitEdit() {
+    const id = document.getElementById('editId').value;
+    const recs = getRecords(); const idx = recs.findIndex(r=>r.id===id);
+    if (idx<0) return;
+    recs[idx].date = document.getElementById('editDate').value;
+    recs[idx].shift = document.getElementById('editShift').value;
+    recs[idx].quantity = parseFloat(document.getElementById('editQty').value);
+    recs[idx].fat = parseFloat(document.getElementById('editFat').value);
+    recs[idx].snf = parseFloat(document.getElementById('editSnf').value)||8.5;
+    recs[idx].rate = calcRate(recs[idx].fat);
+    recs[idx].amount = +(recs[idx].quantity*recs[idx].rate).toFixed(2);
+    DB.set('records', recs);
+    closeModal('editModal');
+    toast('Entry updated!');
+    loadRecords();
+  }
+
+  function openDel(id) { document.getElementById('delId').value=id; openModal('delModal'); }
+  function confirmDelete() {
+    deleteRecord(document.getElementById('delId').value);
+    closeModal('delModal');
+    toast('Entry deleted');
+    loadRecords();
+  }
+
+  populateFilters();
+  loadRecords();
+</script>
+</body>
+</html>

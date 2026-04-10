@@ -1,0 +1,287 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>My Dashboard — Milk Supplier</title>
+  <link rel="stylesheet" href="../css/style.css">
+  <style>
+    .greeting-banner {
+      background: linear-gradient(135deg, #1A3C2B 0%, #2D6A4F 50%, #52B788 100%);
+      border-radius: var(--radius);
+      padding: 28px 32px;
+      color: var(--cream);
+      margin-bottom: 24px;
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+      position: relative;
+      overflow: hidden;
+    }
+    .greeting-banner::after {
+      content: '🐄';
+      position: absolute;
+      right: 24px;
+      font-size: 80px;
+      opacity: 0.15;
+    }
+    .greeting-left h1 { font-size: 32px; line-height: 1.1; }
+    .greeting-left p { margin-top: 6px; color: var(--green-light); font-size: 14px; }
+    .today-supply {
+      text-align: right;
+      z-index: 1;
+    }
+    .today-supply .big { font-family: 'Cormorant Garamond', serif; font-size: 48px; font-weight: 700; color: var(--amber-light); line-height: 1; }
+    .today-supply .label { font-size: 12px; color: var(--green-light); text-transform: uppercase; letter-spacing: 1px; }
+
+    .calendar-grid { display: grid; grid-template-columns: repeat(7, 1fr); gap: 4px; }
+    .cal-header { text-align: center; font-size: 11px; font-weight: 700; color: #9CA3AF; padding: 4px 0; text-transform: uppercase; }
+    .cal-day { aspect-ratio: 1; border-radius: 6px; display: flex; flex-direction: column; align-items: center; justify-content: center; font-size: 11px; cursor: default; position: relative; }
+    .cal-day.has-data { background: var(--green-light); color: white; font-weight: 600; }
+    .cal-day.partial { background: var(--amber); color: white; }
+    .cal-day.today-cal { border: 2px solid var(--green-deep); }
+    .cal-day.empty { color: #D1D5DB; }
+    .cal-date { font-weight: 600; }
+    .cal-qty { font-size: 9px; opacity: 0.9; }
+    .legend-strip { display: flex; gap: 16px; margin-top: 12px; }
+    .legend-item-sm { display: flex; align-items: center; gap: 6px; font-size: 12px; color: #6B7280; }
+    .legend-dot-sm { width: 12px; height: 12px; border-radius: 3px; }
+
+    .record-row { display: flex; align-items: center; gap: 12px; padding: 12px 0; border-bottom: 1px solid #F5F0E8; }
+    .record-row:last-child { border: none; }
+    .record-shift { width: 36px; height: 36px; border-radius: 50%; display: flex; align-items: center; justify-content: center; font-size: 18px; flex-shrink: 0; }
+    .shift-m { background: #DBEAFE; }
+    .shift-e { background: #FEF3C7; }
+    .record-date { min-width: 90px; }
+    .record-date .d { font-weight: 600; font-size: 14px; }
+    .record-date .s { font-size: 11px; color: #9CA3AF; }
+    .record-qty { font-family: 'Cormorant Garamond', serif; font-size: 24px; font-weight: 700; color: var(--green-deep); min-width: 60px; }
+    .record-fat { min-width: 140px; }
+    .record-amount { margin-left: auto; text-align: right; }
+    .record-amount .amt { font-weight: 700; color: var(--green-mid); }
+    .record-amount .rate { font-size: 11px; color: #9CA3AF; }
+  </style>
+</head>
+<body>
+
+<!-- TOPBAR (no sidebar for customers) -->
+<div class="topbar">
+  <a class="topbar-brand" href="../index.html">
+    <div class="topbar-logo">🥛</div>
+    <div><div class="topbar-title">Shri Krishna Milk Dairy</div><div class="topbar-subtitle">Supplier Portal</div></div>
+  </a>
+  <div class="topbar-right">
+    <div class="topbar-user">
+      <div class="avatar" id="custAvatar">RY</div>
+      <span id="custName">Farmer</span>
+    </div>
+    <button class="btn-logout" onclick="logout()">Sign Out</button>
+  </div>
+</div>
+
+<!-- CUSTOMER NAV (horizontal) -->
+<div style="background:var(--white);border-bottom:2px solid var(--cream-dark);padding:0 24px;display:flex;gap:0">
+  <a href="customer-dashboard.html" id="navDash" style="padding:14px 20px;text-decoration:none;font-size:14px;font-weight:600;border-bottom:3px solid transparent;color:#6B7280" onclick="setNav('Dash')">🏠 Dashboard</a>
+  <a href="customer-records.html" id="navRecs" style="padding:14px 20px;text-decoration:none;font-size:14px;font-weight:600;border-bottom:3px solid transparent;color:#6B7280" onclick="setNav('Recs')">📋 My Records</a>
+  <a href="customer-payments.html" id="navPay" style="padding:14px 20px;text-decoration:none;font-size:14px;font-weight:600;border-bottom:3px solid transparent;color:#6B7280" onclick="setNav('Pay')">💰 Payments</a>
+</div>
+
+<main style="padding:28px 32px;max-width:1100px;margin:0 auto">
+
+  <!-- GREETING BANNER -->
+  <div class="greeting-banner fade-in">
+    <div class="greeting-left">
+      <h1>Namaste, <span id="greetName">Farmer</span>! 🙏</h1>
+      <p id="greetDate">—</p>
+      <p style="margin-top:8px;color:rgba(255,255,255,0.7);font-size:13px">
+        Village: <b id="greetVillage" style="color:var(--amber-light)">—</b>
+      </p>
+    </div>
+    <div class="today-supply">
+      <div class="big" id="todayQty">0</div>
+      <div style="font-size:14px;color:var(--cream);margin-top:2px">Litres Today</div>
+      <div class="label" id="todayShifts">—</div>
+    </div>
+  </div>
+
+  <!-- STATS -->
+  <div class="stats-grid fade-in fade-in-1">
+    <div class="stat-card">
+      <div class="stat-label">30-Day Total</div>
+      <div class="stat-value" id="s30Qty">—</div>
+      <div class="stat-unit">Litres</div>
+    </div>
+    <div class="stat-card amber">
+      <div class="stat-label">Avg Fat %</div>
+      <div class="stat-value" id="s30Fat">—</div>
+      <div class="stat-unit">% fat (30 days)</div>
+    </div>
+    <div class="stat-card terra">
+      <div class="stat-label">Avg Daily Supply</div>
+      <div class="stat-value" id="sAvgDaily">—</div>
+      <div class="stat-unit">Litres per entry</div>
+    </div>
+    <div class="stat-card deep">
+      <div class="stat-label">Estimated Earnings</div>
+      <div class="stat-value" id="s30Amt">—</div>
+      <div class="stat-unit">₹ (30 days)</div>
+    </div>
+  </div>
+
+  <!-- TWO COLUMN -->
+  <div class="two-col">
+
+    <!-- CALENDAR -->
+    <div class="card fade-in fade-in-2">
+      <div class="card-title"><span>📅</span> Supply Calendar</div>
+      <div id="calendarGrid" class="calendar-grid"></div>
+      <div class="legend-strip">
+        <div class="legend-item-sm"><div class="legend-dot-sm" style="background:var(--green-light)"></div>Both shifts</div>
+        <div class="legend-item-sm"><div class="legend-dot-sm" style="background:var(--amber)"></div>One shift</div>
+        <div class="legend-item-sm"><div class="legend-dot-sm" style="background:#F0EDE8"></div>No supply</div>
+      </div>
+    </div>
+
+    <!-- FAT CHART -->
+    <div class="card fade-in fade-in-2">
+      <div class="card-title"><span>🧪</span> Fat % — Last 14 Days</div>
+      <div style="display:flex;gap:6px;align-items:flex-end;height:160px;padding:10px 0" id="fatTrend"></div>
+      <div style="margin-top:16px">
+        <div style="font-size:13px;font-weight:600;color:var(--green-deep);margin-bottom:8px">Fat Quality Guide</div>
+        <div style="display:grid;grid-template-columns:1fr 1fr;gap:8px;font-size:12px">
+          <div style="background:#D1FAE5;padding:8px;border-radius:8px;color:#065F46">✅ <b>≥5%</b> — Excellent quality, best rate ₹32–34/L</div>
+          <div style="background:#FEF3C7;padding:8px;border-radius:8px;color:#92400E">⚠️ <b>3.5–5%</b> — Good, standard rate ₹28–30/L</div>
+          <div style="background:#FEE2E2;padding:8px;border-radius:8px;color:#991B1B">❌ <b>&lt;3.5%</b> — Low fat, reduced rate ₹25/L</div>
+          <div style="background:#DBEAFE;padding:8px;border-radius:8px;color:#1E40AF">💡 Feed more green fodder to improve fat %</div>
+        </div>
+      </div>
+    </div>
+
+  </div>
+
+  <!-- RECENT RECORDS -->
+  <div class="card fade-in fade-in-3">
+    <div class="card-title"><span>📋</span> Recent Supply Records</div>
+    <div id="recentRecords"></div>
+  </div>
+
+</main>
+
+<script src="../js/app.js"></script>
+<script>
+  const session = requireAuth('customer');
+  const customers = getCustomers();
+  const myCustomer = customers.find(c=>c.id===session.customerId) || {};
+
+  document.getElementById('custName').textContent = session.name;
+  document.getElementById('custAvatar').textContent = session.name.split(' ').map(n=>n[0]).join('');
+  document.getElementById('greetName').textContent = session.name.split(' ')[0];
+  document.getElementById('greetDate').textContent = formatDate(todayStr());
+  document.getElementById('greetVillage').textContent = myCustomer.village || '—';
+
+  // Highlight active nav
+  document.getElementById('navDash').style.cssText += ';border-bottom-color:var(--green-deep);color:var(--green-deep)';
+
+  function loadDashboard() {
+    const cId = session.customerId;
+    const today = todayStr();
+    const todayRecs = getRecords().filter(r=>r.customerId===cId && r.date===today);
+    const todayQty = todayRecs.reduce((a,r)=>a+r.quantity,0).toFixed(1);
+    document.getElementById('todayQty').textContent = todayQty;
+    document.getElementById('todayShifts').textContent = todayRecs.length ? todayRecs.map(r=>r.shift).join(' & ') : 'No entry today';
+
+    const stats = getCustomerStats(cId, 30);
+    document.getElementById('s30Qty').textContent = stats.totalQty;
+    document.getElementById('s30Fat').textContent = stats.avgFat || '—';
+    document.getElementById('sAvgDaily').textContent = stats.avgQty;
+    document.getElementById('s30Amt').textContent = '₹' + stats.totalAmount;
+
+    renderCalendar(cId);
+    renderFatTrend(cId);
+    renderRecentRecords(cId);
+  }
+
+  function renderCalendar(cId) {
+    const days = [];
+    const now = new Date();
+    // Show last 4 weeks (28 days)
+    const startDay = new Date(now); startDay.setDate(startDay.getDate() - 27);
+    // Align to Monday
+    const dayOfWeek = startDay.getDay(); // 0=Sun
+    const offset = (dayOfWeek + 6) % 7;
+    startDay.setDate(startDay.getDate() - offset);
+
+    const dayData = {};
+    const cut = new Date(); cut.setDate(cut.getDate()-35);
+    getRecords().filter(r=>r.customerId===cId&&new Date(r.date)>=cut).forEach(r=>{
+      if (!dayData[r.date]) dayData[r.date] = { shifts:[], qty:0 };
+      dayData[r.date].shifts.push(r.shift);
+      dayData[r.date].qty += r.quantity;
+    });
+
+    const headers = ['Mon','Tue','Wed','Thu','Fri','Sat','Sun'];
+    let html = headers.map(h=>`<div class="cal-header">${h}</div>`).join('');
+    const today = todayStr();
+    for (let i = 0; i < 35; i++) {
+      const d = new Date(startDay); d.setDate(d.getDate()+i);
+      const ds = d.toISOString().split('T')[0];
+      const data = dayData[ds];
+      const isToday = ds === today;
+      const isFuture = ds > today;
+      if (isFuture) { html += `<div class="cal-day empty"></div>`; continue; }
+      const hasBoth = data && data.shifts.length >= 2;
+      const hasOne = data && data.shifts.length === 1;
+      let cls = 'cal-day';
+      if (hasBoth) cls += ' has-data';
+      else if (hasOne) cls += ' partial';
+      if (isToday) cls += ' today-cal';
+      html += `<div class="${cls}" title="${ds}: ${data?data.qty.toFixed(1)+'L':'No data'}">
+        <span class="cal-date">${d.getDate()}</span>
+        ${data?`<span class="cal-qty">${data.qty.toFixed(1)}L</span>`:''}
+      </div>`;
+    }
+    document.getElementById('calendarGrid').innerHTML = html;
+  }
+
+  function renderFatTrend(cId) {
+    const days = [];
+    for (let i=13; i>=0; i--) {
+      const d = new Date(); d.setDate(d.getDate()-i);
+      const ds = d.toISOString().split('T')[0];
+      const recs = getRecords().filter(r=>r.customerId===cId&&r.date===ds);
+      const fat = recs.length?+(recs.reduce((a,r)=>a+r.fat,0)/recs.length).toFixed(1):0;
+      days.push({ label: d.toLocaleDateString('en-IN',{day:'2-digit',month:'short'}), fat });
+    }
+    const maxFat = 8;
+    document.getElementById('fatTrend').innerHTML = days.map(d=>`
+      <div style="flex:1;display:flex;flex-direction:column;align-items:center;gap:3px">
+        <span style="font-size:9px;font-weight:600;color:${d.fat>=5?'var(--green-mid)':d.fat>=3.5?'var(--amber)':'var(--terracotta)'}">${d.fat>0?d.fat:''}</span>
+        <div style="width:100%;height:${d.fat?d.fat/maxFat*130:4}px;border-radius:4px 4px 0 0;background:${d.fat>=5?'var(--green-light)':d.fat>=3.5?'var(--amber)':'var(--terracotta)'};min-height:4px"></div>
+        <span style="font-size:9px;color:#9CA3AF;transform:rotate(-30deg);display:block;margin-top:4px">${d.label.split(' ')[0]}</span>
+      </div>`).join('');
+  }
+
+  function renderRecentRecords(cId) {
+    const recs = getRecords().filter(r=>r.customerId===cId).slice(0,10);
+    const el = document.getElementById('recentRecords');
+    if (!recs.length) { el.innerHTML = '<div class="empty-state"><div class="icon">📭</div><p>No records found</p></div>'; return; }
+    el.innerHTML = recs.map(r=>`
+      <div class="record-row">
+        <div class="record-shift ${r.shift==='morning'?'shift-m':'shift-e'}">${r.shift==='morning'?'🌅':'🌆'}</div>
+        <div class="record-date">
+          <div class="d">${formatDate(r.date)}</div>
+          <div class="s">${r.shift.charAt(0).toUpperCase()+r.shift.slice(1)}</div>
+        </div>
+        <div class="record-qty">${r.quantity}L</div>
+        <div class="record-fat">${renderFatBar(r.fat)}</div>
+        <div class="record-amount">
+          <div class="amt">₹${r.amount}</div>
+          <div class="rate">@ ₹${r.rate}/L</div>
+        </div>
+      </div>`).join('');
+  }
+
+  loadDashboard();
+</script>
+</body>
+</html>

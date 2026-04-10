@@ -1,0 +1,141 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>My Payments — Milk Supplier</title>
+  <link rel="stylesheet" href="../css/style.css">
+  <style>
+    .earnings-banner { background:linear-gradient(135deg,#C8961E,#F0C040); border-radius:var(--radius); padding:24px; color:white; margin-bottom:24px; display:flex; gap:20px; align-items:center; }
+    .earn-icon { font-size:48px; }
+    .earn-big { font-family:'Cormorant Garamond',serif; font-size:48px; font-weight:700; line-height:1; }
+    .earn-label { font-size:13px; opacity:0.85; text-transform:uppercase; letter-spacing:1px; }
+    .week-card { background:var(--white); border-radius:var(--radius); padding:16px 20px; box-shadow:var(--shadow); display:flex; align-items:center; gap:16px; margin-bottom:10px; }
+    .week-num { font-family:'Cormorant Garamond',serif; font-size:20px; font-weight:700; color:var(--green-deep); min-width:40px; }
+  </style>
+</head>
+<body>
+<div class="topbar">
+  <a class="topbar-brand" href="../index.html">
+    <div class="topbar-logo">🥛</div>
+    <div><div class="topbar-title">Shri Krishna Milk Dairy</div><div class="topbar-subtitle">Supplier Portal</div></div>
+  </a>
+  <div class="topbar-right">
+    <div class="topbar-user"><div class="avatar" id="custAvatar">RY</div><span id="custName">Farmer</span></div>
+    <button class="btn-logout" onclick="logout()">Sign Out</button>
+  </div>
+</div>
+<div style="background:var(--white);border-bottom:2px solid var(--cream-dark);padding:0 24px;display:flex;gap:0">
+  <a href="customer-dashboard.html" style="padding:14px 20px;text-decoration:none;font-size:14px;font-weight:600;border-bottom:3px solid transparent;color:#6B7280">🏠 Dashboard</a>
+  <a href="customer-records.html" style="padding:14px 20px;text-decoration:none;font-size:14px;font-weight:600;border-bottom:3px solid transparent;color:#6B7280">📋 My Records</a>
+  <a href="customer-payments.html" style="padding:14px 20px;text-decoration:none;font-size:14px;font-weight:600;border-bottom:3px solid var(--green-deep);color:var(--green-deep)">💰 Payments</a>
+</div>
+
+<main style="padding:28px 32px;max-width:900px;margin:0 auto">
+  <div class="page-header"><h1>My Payments</h1><p>Earnings from milk supply</p></div>
+
+  <!-- TOTAL BANNER -->
+  <div class="earnings-banner fade-in">
+    <div class="earn-icon">💰</div>
+    <div>
+      <div class="earn-big" id="totalEarn">₹0</div>
+      <div class="earn-label">Total Earnings (Last 30 Days)</div>
+    </div>
+    <div style="margin-left:auto;text-align:right">
+      <div style="font-size:28px;font-weight:700" id="totalL">0L</div>
+      <div style="font-size:13px;opacity:0.85">Total Milk Supplied</div>
+    </div>
+  </div>
+
+  <!-- STATS -->
+  <div class="stats-grid fade-in fade-in-1">
+    <div class="stat-card"><div class="stat-label">Avg per Entry</div><div class="stat-value" id="avgRate">—</div><div class="stat-unit">₹ per entry</div></div>
+    <div class="stat-card amber"><div class="stat-label">Avg Rate ₹/L</div><div class="stat-value" id="avgPerL">—</div><div class="stat-unit">Rupees per litre</div></div>
+    <div class="stat-card terra"><div class="stat-label">Best Day</div><div class="stat-value" id="bestDay">—</div><div class="stat-unit">Most earned in a day</div></div>
+    <div class="stat-card deep"><div class="stat-label">Avg Fat %</div><div class="stat-value" id="avgFat30">—</div><div class="stat-unit">Last 30 days</div></div>
+  </div>
+
+  <!-- WEEK WISE -->
+  <div class="card fade-in fade-in-2">
+    <div class="card-title"><span>📅</span> Week-wise Earnings</div>
+    <div id="weekList"></div>
+  </div>
+
+  <!-- RATE GUIDE -->
+  <div class="card fade-in fade-in-3">
+    <div class="card-title"><span>📋</span> How Your Payment is Calculated</div>
+    <div class="alert alert-info">Your payment = Quantity (L) × Rate per Litre. Rate depends on Fat %.</div>
+    <div class="table-wrap">
+      <table>
+        <thead><tr><th>Fat %</th><th>Rate / Litre</th><th>If you supply 10L</th><th>Quality</th></tr></thead>
+        <tbody>
+          <tr><td>≥ 6.0%</td><td><b>₹34</b></td><td>₹340</td><td><span class="badge badge-green">Excellent</span></td></tr>
+          <tr><td>5.0 – 5.9%</td><td><b>₹32</b></td><td>₹320</td><td><span class="badge badge-green">Very Good</span></td></tr>
+          <tr><td>4.0 – 4.9%</td><td><b>₹30</b></td><td>₹300</td><td><span class="badge badge-blue">Good</span></td></tr>
+          <tr><td>3.5 – 3.9%</td><td><b>₹28</b></td><td>₹280</td><td><span class="badge badge-amber">Standard</span></td></tr>
+          <tr><td>Below 3.5%</td><td><b>₹25</b></td><td>₹250</td><td><span class="badge badge-red">Low Fat</span></td></tr>
+        </tbody>
+      </table>
+    </div>
+    <div style="margin-top:16px;padding:12px;background:#F0F7F3;border-radius:8px;font-size:13px;color:#2D6A4F">
+      💡 <b>Tip:</b> Feed your cattle green fodder (napier grass, berseem) to improve fat %. This can increase your earnings by ₹6 per litre!
+    </div>
+  </div>
+</main>
+
+<script src="../js/app.js"></script>
+<script>
+  const session = requireAuth('customer');
+  document.getElementById('custName').textContent = session.name;
+  document.getElementById('custAvatar').textContent = session.name.split(' ').map(n=>n[0]).join('');
+  const cId = session.customerId;
+
+  function load() {
+    const cut = new Date(); cut.setDate(cut.getDate()-30);
+    const recs = getRecords().filter(r=>r.customerId===cId && new Date(r.date)>=cut);
+    const totalAmt = +recs.reduce((a,r)=>a+r.amount,0).toFixed(2);
+    const totalQty = +recs.reduce((a,r)=>a+r.quantity,0).toFixed(1);
+    const avgFat = recs.length?+(recs.reduce((a,r)=>a+r.fat,0)/recs.length).toFixed(2):0;
+
+    document.getElementById('totalEarn').textContent = '₹'+totalAmt;
+    document.getElementById('totalL').textContent = totalQty+'L';
+    document.getElementById('avgRate').textContent = recs.length?'₹'+(totalAmt/recs.length).toFixed(0):'—';
+    document.getElementById('avgPerL').textContent = totalQty>0?'₹'+(totalAmt/totalQty).toFixed(1):'—';
+    document.getElementById('avgFat30').textContent = avgFat?avgFat+'%':'—';
+
+    // Best day
+    const byDay = {};
+    recs.forEach(r=>{ byDay[r.date]=(byDay[r.date]||0)+r.amount; });
+    const best = Object.entries(byDay).sort((a,b)=>b[1]-a[1])[0];
+    document.getElementById('bestDay').textContent = best?'₹'+best[1].toFixed(0):'—';
+
+    // Week breakdown
+    const weeks = [];
+    for (let w=0; w<4; w++) {
+      const wEnd = new Date(); wEnd.setDate(wEnd.getDate()-w*7);
+      const wStart = new Date(wEnd); wStart.setDate(wStart.getDate()-6);
+      const wRecs = recs.filter(r=>{ const d=new Date(r.date); return d>=wStart&&d<=wEnd; });
+      const wAmt = +wRecs.reduce((a,r)=>a+r.amount,0).toFixed(2);
+      const wQty = +wRecs.reduce((a,r)=>a+r.quantity,0).toFixed(1);
+      const wFat = wRecs.length?+(wRecs.reduce((a,r)=>a+r.fat,0)/wRecs.length).toFixed(2):0;
+      weeks.push({ w:w+1, start:wStart.toISOString().split('T')[0], end:wEnd.toISOString().split('T')[0], amt:wAmt, qty:wQty, fat:wFat, count:wRecs.length });
+    }
+
+    document.getElementById('weekList').innerHTML = weeks.map(w=>`
+      <div class="week-card">
+        <div class="week-num">Wk ${w.w}</div>
+        <div style="flex:1">
+          <div style="font-weight:600;font-size:14px">${formatDate(w.start)} – ${formatDate(w.end)}</div>
+          <div style="font-size:12px;color:#6B7280;margin-top:2px">${w.count} entries · ${w.qty}L · Avg Fat: ${w.fat}%</div>
+        </div>
+        <div style="text-align:right">
+          <div style="font-family:'Cormorant Garamond',serif;font-size:24px;font-weight:700;color:var(--green-mid)">₹${w.amt}</div>
+          <div style="font-size:11px;color:#9CA3AF">${w.qty}L supplied</div>
+        </div>
+      </div>`).join('');
+  }
+
+  load();
+</script>
+</body>
+</html>

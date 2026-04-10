@@ -1,0 +1,370 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>Shri Krishna Milk Dairy — Login</title>
+  <link rel="stylesheet" href="css/style.css">
+  <style>
+    @media (max-width: 768px) {
+      .login-page { grid-template-columns: 1fr !important; }
+      .login-left { display: none !important; }
+    }
+    .hint-box { background:#F0F7F3;border:1px solid #B7DFC9;border-radius:10px;padding:12px 14px;margin-top:16px;font-size:12px;color:#2D6A4F; }
+    .hint-box strong { display:block;margin-bottom:4px;color:var(--green-deep); }
+    .error-msg { color:#DC2626;font-size:13px;background:#FEE2E2;border-radius:6px;padding:8px 12px;margin-bottom:12px;display:none; }
+    .error-msg.show { display:block; }
+    .input-icon-wrap { position:relative; }
+    .input-icon-wrap input { width:100%;padding-left:40px !important; }
+    .input-icon { position:absolute;left:12px;top:50%;transform:translateY(-50%);font-size:16px;color:#9CA3AF; }
+    .eye-btn { position:absolute;right:12px;top:50%;transform:translateY(-50%);background:none;border:none;cursor:pointer;font-size:16px;color:#9CA3AF; }
+    .feature-chips { display:flex;flex-wrap:wrap;gap:8px;margin-top:28px;z-index:1; }
+    .chip { background:rgba(255,255,255,0.1);border:1px solid rgba(255,255,255,0.2);color:var(--cream);padding:5px 12px;border-radius:20px;font-size:12px; }
+    .otp-input { width:100%;padding:14px;border:2px solid #E5E0D8;border-radius:8px;font-family:'Cormorant Garamond',serif;font-size:32px;text-align:center;letter-spacing:10px;background:var(--cream);outline:none;transition:border-color 0.2s; }
+    .otp-input:focus { border-color:var(--green-mid);box-shadow:0 0 0 3px rgba(45,106,79,0.12); }
+    .demo-otp-box { background:linear-gradient(135deg,#1A3C2B,#2D6A4F);border-radius:12px;padding:16px 20px;text-align:center;margin-bottom:18px; }
+    .step-error { background:#FEE2E2;border-radius:8px;padding:10px 14px;font-size:13px;color:#991B1B;margin-bottom:12px;display:none; }
+    .fp-icon { font-size:52px;margin-bottom:10px; }
+    .field-input { width:100%;padding:11px 14px;border:2px solid #E5E0D8;border-radius:8px;font-family:'DM Sans',sans-serif;font-size:14px;background:var(--cream);outline:none;transition:border-color 0.2s; }
+    .field-input:focus { border-color:var(--green-mid);box-shadow:0 0 0 3px rgba(45,106,79,0.12); }
+  </style>
+</head>
+<body>
+<div class="login-page" style="min-height:100vh;display:grid;grid-template-columns:1fr 1fr">
+
+  <!-- LEFT PANEL -->
+  <div class="login-left">
+    <div class="login-brand">
+      <div class="login-logo">🥛</div>
+      <h1>Shri Krishna<br>Milk Dairy</h1>
+      <p>Trusted partner for local dairy farmers.<br>Supplying quality milk to Amul, Prag & more.</p>
+    </div>
+    <div class="login-stats">
+      <div class="login-stat"><div class="num">50+</div><div class="lbl">Farmers</div></div>
+      <div class="login-stat"><div class="num">800L</div><div class="lbl">Daily Milk</div></div>
+      <div class="login-stat"><div class="num">5yr</div><div class="lbl">Trusted Since</div></div>
+    </div>
+    <div class="feature-chips">
+      <span class="chip">📊 Daily Records</span>
+      <span class="chip">🧪 Fat Tracking</span>
+      <span class="chip">💰 Auto Payment</span>
+      <span class="chip">📈 Reports</span>
+      <span class="chip">🌾 Village-wise Data</span>
+    </div>
+  </div>
+
+  <!-- RIGHT PANEL -->
+  <div class="login-right">
+    <div class="login-form-card fade-in">
+      <h2>Welcome Back</h2>
+      <p class="sub">Sign in to manage your dairy operations</p>
+
+      <div class="role-tabs">
+        <div class="role-tab active" onclick="switchRole('owner')" id="tabOwner">🏭 Dairy Owner</div>
+        <div class="role-tab" onclick="switchRole('customer')" id="tabCustomer">🐄 Farmer / Supplier</div>
+      </div>
+
+      <div id="errorMsg" class="error-msg">❌ Invalid username or password. Please try again.</div>
+
+      <div class="form-group" style="margin-bottom:16px">
+        <label>Username</label>
+        <div class="input-icon-wrap">
+          <span class="input-icon">👤</span>
+          <input type="text" id="username" placeholder="Enter your username" autocomplete="username">
+        </div>
+      </div>
+
+      <div class="form-group" style="margin-bottom:12px">
+        <label>Password</label>
+        <div class="input-icon-wrap">
+          <span class="input-icon">🔒</span>
+          <input type="password" id="password" placeholder="Enter your password" autocomplete="current-password">
+          <button class="eye-btn" onclick="togglePwd()" type="button">👁</button>
+        </div>
+      </div>
+
+      <div style="text-align:right;margin-bottom:20px">
+        <a href="#" onclick="openForgot();return false"
+           style="font-size:13px;color:var(--green-mid);text-decoration:none;font-weight:600">
+          🔑 Forgot Password?
+        </a>
+      </div>
+
+      <button class="btn btn-primary" style="width:100%;justify-content:center;padding:14px" onclick="doLogin()">
+        Sign In →
+      </button>
+
+      <div class="hint-box">
+        <strong>Demo Credentials</strong>
+        <div style="display:flex;gap:20px;flex-wrap:wrap">
+          <p>🏭 <b>Owner:</b> owner / dairy123 (📱 9999900000)</p>
+          <p>🐄 <b>Farmer:</b> ramesh / cust123 (📱 9876543210)</p>
+        </div>
+        <p style="margin-top:4px;color:#4B7A5E">Also try: suresh (9812345678), mohan, geeta, dinesh — all pw: cust123</p>
+      </div>
+      <div class="login-footer">Shri Krishna Milk Dairy © 2025 · Govindpur, UP</div>
+    </div>
+  </div>
+</div>
+
+<!-- ═══════════════════════════════════════════════
+     FORGOT PASSWORD MODAL  (4-step flow)
+═══════════════════════════════════════════════ -->
+<div class="modal-overlay" id="forgotModal">
+  <div class="modal" style="max-width:460px">
+
+    <!-- STEP 1: Enter Phone Number -->
+    <div id="fpStep1">
+      <div style="text-align:center;margin-bottom:22px">
+        <div class="fp-icon">🔑</div>
+        <div class="modal-title" style="justify-content:center;margin-bottom:4px">Forgot Password?</div>
+        <p style="font-size:14px;color:#6B7280">Enter your registered mobile number.<br>We'll send you a 6-digit OTP to reset your password.</p>
+      </div>
+      <div id="fpErr1" class="step-error"></div>
+      <div class="form-group" style="margin-bottom:8px">
+        <label>Registered Mobile Number</label>
+        <div style="position:relative">
+          <span style="position:absolute;left:12px;top:50%;transform:translateY(-50%);font-size:18px;pointer-events:none">📱</span>
+          <input type="tel" id="fpPhone" class="field-input" placeholder="10-digit mobile number"
+            maxlength="10" style="padding-left:44px !important"
+            oninput="this.value=this.value.replace(/\D/g,'')">
+        </div>
+      </div>
+      <div style="font-size:11px;color:#9CA3AF;margin-bottom:20px">
+        Demo — Owner: <b>9999900000</b> &nbsp;·&nbsp; Ramesh: <b>9876543210</b> &nbsp;·&nbsp; Suresh: <b>9812345678</b>
+      </div>
+      <div style="display:flex;gap:10px">
+        <button class="btn btn-outline" style="flex:1;justify-content:center" onclick="closeModal('forgotModal')">Cancel</button>
+        <button class="btn btn-primary" style="flex:1;justify-content:center" onclick="fpRequestOTP()">📤 Send OTP</button>
+      </div>
+    </div>
+
+    <!-- STEP 2: Verify OTP -->
+    <div id="fpStep2" style="display:none">
+      <div style="text-align:center;margin-bottom:20px">
+        <div class="fp-icon">📲</div>
+        <div class="modal-title" style="justify-content:center;margin-bottom:4px">Enter OTP</div>
+        <p style="font-size:14px;color:#6B7280">OTP sent to <b id="fpPhoneShow">—</b></p>
+      </div>
+      <!-- Demo OTP box — visible only in demo mode -->
+      <div class="demo-otp-box">
+        <div style="color:rgba(255,255,255,0.65);font-size:11px;letter-spacing:1.2px;text-transform:uppercase;margin-bottom:8px">
+          🔐 Demo Mode — Your OTP is
+        </div>
+        <div id="fpOTPDisplay" style="font-family:'Cormorant Garamond',serif;font-size:48px;font-weight:700;color:#F0C040;letter-spacing:12px;line-height:1">——</div>
+        <div id="otpTimer" style="font-size:12px;color:rgba(255,255,255,0.5);margin-top:6px">Valid for 5:00</div>
+      </div>
+      <div id="fpErr2" class="step-error"></div>
+      <div class="form-group" style="margin-bottom:18px">
+        <label>Type the 6-digit OTP above</label>
+        <input type="text" id="fpOTPInput" class="otp-input" placeholder="——" maxlength="6"
+          oninput="this.value=this.value.replace(/\D/g,'')">
+      </div>
+      <div style="display:flex;gap:10px">
+        <button class="btn btn-outline" style="flex:1;justify-content:center" onclick="fpGoStep(1)">← Back</button>
+        <button class="btn btn-primary" style="flex:1;justify-content:center" onclick="fpVerify()">✅ Verify OTP</button>
+      </div>
+      <div style="text-align:center;margin-top:12px;font-size:13px;color:#9CA3AF">
+        Didn't get it? <a href="#" onclick="fpResend();return false" style="color:var(--green-mid);font-weight:600">Resend OTP</a>
+      </div>
+    </div>
+
+    <!-- STEP 3: Set New Password -->
+    <div id="fpStep3" style="display:none">
+      <div style="text-align:center;margin-bottom:22px">
+        <div class="fp-icon">🔒</div>
+        <div class="modal-title" style="justify-content:center;margin-bottom:4px">Set New Password</div>
+        <p style="font-size:14px;color:#6B7280">OTP verified ✅ &nbsp;Hello <b id="fpGreetName">—</b>, create your new password.</p>
+      </div>
+      <div id="fpErr3" class="step-error"></div>
+      <div class="form-group" style="margin-bottom:14px">
+        <label>New Password</label>
+        <div style="position:relative">
+          <input type="password" id="fpNewPwd" class="field-input" placeholder="Min. 6 characters"
+            style="padding-right:44px !important">
+          <button type="button" onclick="toggleField('fpNewPwd')"
+            style="position:absolute;right:12px;top:50%;transform:translateY(-50%);background:none;border:none;cursor:pointer;font-size:16px;color:#9CA3AF">👁</button>
+        </div>
+      </div>
+      <div class="form-group" style="margin-bottom:22px">
+        <label>Confirm New Password</label>
+        <input type="password" id="fpConfPwd" class="field-input" placeholder="Re-enter your password">
+      </div>
+      <div style="display:flex;gap:10px">
+        <button class="btn btn-outline" style="flex:1;justify-content:center" onclick="closeModal('forgotModal')">Cancel</button>
+        <button class="btn btn-primary" style="flex:1;justify-content:center" onclick="fpDoReset()">🔐 Reset Password</button>
+      </div>
+    </div>
+
+    <!-- STEP 4: Success -->
+    <div id="fpStep4" style="display:none;text-align:center;padding:16px 0">
+      <div style="font-size:72px;margin-bottom:16px">🎉</div>
+      <div class="modal-title" style="justify-content:center;color:var(--green-mid)">Password Reset!</div>
+      <p style="font-size:14px;color:#6B7280;margin:10px 0 26px">Your password has been updated successfully.<br>You can now sign in with your new password.</p>
+      <button class="btn btn-primary" style="justify-content:center;padding:12px 36px" onclick="closeModal('forgotModal')">
+        ← Back to Login
+      </button>
+    </div>
+
+  </div>
+</div>
+
+<div class="toast-container" id="toastContainer"></div>
+<script src="js/app.js"></script>
+<script>
+  let currentRole = 'owner';
+  let fpVerifiedUserId = null;
+  let otpTimerInterval = null;
+
+  // ─── Redirect if already signed in ───
+  const s = getSession();
+  if (s) window.location.href = s.role === 'owner' ? 'pages/owner-dashboard.html' : 'pages/customer-dashboard.html';
+
+  document.getElementById('username').value = 'owner';
+  document.getElementById('password').value = 'dairy123';
+
+  // ─── LOGIN ───
+  function switchRole(role) {
+    currentRole = role;
+    document.getElementById('tabOwner').classList.toggle('active', role === 'owner');
+    document.getElementById('tabCustomer').classList.toggle('active', role === 'customer');
+    document.getElementById('username').value = role === 'owner' ? 'owner' : 'ramesh';
+    document.getElementById('password').value = role === 'owner' ? 'dairy123' : 'cust123';
+    document.getElementById('errorMsg').classList.remove('show');
+  }
+
+  function togglePwd() {
+    const inp = document.getElementById('password');
+    inp.type = inp.type === 'password' ? 'text' : 'password';
+  }
+
+  function toggleField(id) {
+    const inp = document.getElementById(id);
+    inp.type = inp.type === 'password' ? 'text' : 'password';
+  }
+
+  async function doLogin() {
+  const u = document.getElementById('username').value.trim();
+  const p = document.getElementById('password').value.trim();
+  const user = await login(u, p);   // ← added await
+  if (!user) { document.getElementById('errorMsg').classList.add('show'); return; }
+  if (user.role === 'owner') window.location.href = 'pages/owner-dashboard.html';
+  else window.location.href = 'pages/customer-dashboard.html';
+}
+
+  document.addEventListener('keydown', e => { if (e.key === 'Enter') doLogin(); });
+
+  // ═══════════════════════════════════════
+  //  FORGOT PASSWORD — 4-step OTP flow
+  // ═══════════════════════════════════════
+  function openForgot() {
+    fpVerifiedUserId = null;
+    if (otpTimerInterval) clearInterval(otpTimerInterval);
+    ['fpPhone','fpOTPInput','fpNewPwd','fpConfPwd'].forEach(id => {
+      const el = document.getElementById(id); if (el) el.value = '';
+    });
+    ['fpErr1','fpErr2','fpErr3'].forEach(id => document.getElementById(id).style.display = 'none');
+    fpGoStep(1);
+    openModal('forgotModal');
+  }
+
+  function fpGoStep(n) {
+    [1,2,3,4].forEach(i => {
+      document.getElementById('fpStep'+i).style.display = (i === n) ? 'block' : 'none';
+    });
+  }
+
+  function fpShowErr(id, msg) {
+    const el = document.getElementById(id);
+    el.innerHTML = '❌ ' + msg;
+    el.style.display = 'block';
+  }
+
+  // Step 1: Request OTP
+  function fpRequestOTP() {
+    const phone = document.getElementById('fpPhone').value.trim();
+    document.getElementById('fpErr1').style.display = 'none';
+    if (!/^\d{10}$/.test(phone)) {
+      fpShowErr('fpErr1', 'Please enter a valid 10-digit mobile number.');
+      return;
+    }
+    const result = sendOTP(phone);
+    if (!result.success) { fpShowErr('fpErr1', result.msg); return; }
+    // Mask phone and show OTP in demo box
+    document.getElementById('fpPhoneShow').textContent = phone.substr(0,4) + '******';
+    document.getElementById('fpOTPDisplay').textContent = result.otp;
+    document.getElementById('fpErr2').style.display = 'none';
+    document.getElementById('fpOTPInput').value = '';
+    fpGoStep(2);
+    startOTPTimer(300);
+    toast('OTP sent to ' + phone.substr(0,4) + '******');
+  }
+
+  // Resend OTP
+  function fpResend() {
+    const phone = document.getElementById('fpPhone').value.trim();
+    const result = sendOTP(phone);
+    if (result.success) {
+      document.getElementById('fpOTPDisplay').textContent = result.otp;
+      document.getElementById('fpOTPInput').value = '';
+      document.getElementById('fpErr2').style.display = 'none';
+      startOTPTimer(300);
+      toast('OTP resent successfully!');
+    }
+  }
+
+  // Countdown timer on OTP box
+  function startOTPTimer(seconds) {
+    if (otpTimerInterval) clearInterval(otpTimerInterval);
+    let rem = seconds;
+    const el = document.getElementById('otpTimer');
+    function tick() {
+      if (rem <= 0) {
+        clearInterval(otpTimerInterval);
+        el.textContent = '⚠️ OTP expired — click Resend';
+        el.style.color = '#F0C040';
+        return;
+      }
+      const m = String(Math.floor(rem/60)).padStart(2,'0');
+      const s = String(rem%60).padStart(2,'0');
+      el.textContent = `⏱ Expires in ${m}:${s}`;
+      el.style.color = 'rgba(255,255,255,0.5)';
+      rem--;
+    }
+    tick();
+    otpTimerInterval = setInterval(tick, 1000);
+  }
+
+  // Step 2: Verify OTP
+  function fpVerify() {
+    const phone = document.getElementById('fpPhone').value.trim();
+    const otp   = document.getElementById('fpOTPInput').value.trim();
+    document.getElementById('fpErr2').style.display = 'none';
+    if (otp.length !== 6) { fpShowErr('fpErr2','Please enter the complete 6-digit OTP.'); return; }
+    const result = verifyOTP(phone, otp);
+    if (!result.success) { fpShowErr('fpErr2', result.msg); return; }
+    fpVerifiedUserId = result.userId;
+    if (otpTimerInterval) clearInterval(otpTimerInterval);
+    const users = DB.get('users') || [];
+    const user = users.find(u => u.id === result.userId);
+    document.getElementById('fpGreetName').textContent = user ? user.name.split(' ')[0] : 'there';
+    document.getElementById('fpErr3').style.display = 'none';
+    fpGoStep(3);
+  }
+
+  // Step 3: Reset password
+  function fpDoReset() {
+    const pwd  = document.getElementById('fpNewPwd').value;
+    const conf = document.getElementById('fpConfPwd').value;
+    document.getElementById('fpErr3').style.display = 'none';
+    if (pwd.length < 6)  { fpShowErr('fpErr3','Password must be at least 6 characters.'); return; }
+    if (pwd !== conf)    { fpShowErr('fpErr3','Passwords do not match. Please re-enter.'); return; }
+    if (!fpVerifiedUserId) { fpShowErr('fpErr3','Session expired. Please start over.'); return; }
+    const ok = resetPassword(fpVerifiedUserId, pwd);
+    if (!ok) { fpShowErr('fpErr3','Something went wrong. Please try again.'); return; }
+    fpGoStep(4);
+    toast('Password reset successfully! 🎉');
+  }
+</script>
+</body>
+</html>

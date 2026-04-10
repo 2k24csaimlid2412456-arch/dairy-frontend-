@@ -1,0 +1,227 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>Customers — Dairy Management</title>
+  <link rel="stylesheet" href="../css/style.css">
+  <style>
+    .cust-grid { display:grid; grid-template-columns:repeat(auto-fill,minmax(300px,1fr)); gap:20px; }
+    .cust-card { background:var(--white); border-radius:var(--radius); padding:20px; box-shadow:var(--shadow); transition:transform 0.2s,box-shadow 0.2s; }
+    .cust-card:hover { transform:translateY(-3px); box-shadow:var(--shadow-lg); }
+    .cust-card-header { display:flex; gap:14px; align-items:center; margin-bottom:14px; }
+    .cust-big-avatar { width:52px;height:52px;background:var(--green-mid);border-radius:50%;display:flex;align-items:center;justify-content:center;font-weight:700;color:white;font-size:20px;flex-shrink:0; }
+    .cust-name { font-weight:700; font-size:16px; }
+    .cust-meta { font-size:12px; color:#6B7280; margin-top:2px; }
+    .cust-stats { display:grid; grid-template-columns:1fr 1fr 1fr; gap:8px; margin-bottom:14px; }
+    .cust-stat-box { background:var(--cream); border-radius:8px; padding:8px 10px; text-align:center; }
+    .cust-stat-box .v { font-family:'Cormorant Garamond',serif; font-size:20px; font-weight:700; color:var(--green-deep); }
+    .cust-stat-box .l { font-size:10px; color:#9CA3AF; text-transform:uppercase; }
+    .cust-actions { display:flex; gap:8px; }
+    .inactive-overlay { opacity:0.6; }
+    .village-tag { background:#E8F5EE; color:#1A3C2B; padding:2px 8px; border-radius:12px; font-size:11px; font-weight:600; }
+  </style>
+</head>
+<body>
+
+<div class="topbar">
+  <a class="topbar-brand" href="owner-dashboard.html">
+    <div class="topbar-logo">🥛</div>
+    <div><div class="topbar-title">Shri Krishna Milk Dairy</div><div class="topbar-subtitle">Management System</div></div>
+  </a>
+  <div class="topbar-right">
+    <div class="topbar-user"><div class="avatar" id="ownerAvatar">VK</div><span id="ownerName">Owner</span></div>
+    <button class="btn-logout" onclick="logout()">Sign Out</button>
+  </div>
+</div>
+
+<div class="layout">
+  <nav class="sidebar">
+    <div class="sidebar-label">Main</div>
+    <a href="owner-dashboard.html"><span class="icon">🏠</span> Dashboard</a>
+    <a href="owner-records.html"><span class="icon">📋</span> Milk Records</a>
+    <a href="owner-customers.html" class="active"><span class="icon">👥</span> Customers</a>
+    <div class="sidebar-label">Reports</div>
+    <a href="owner-reports.html"><span class="icon">📊</span> Analytics</a>
+    <a href="owner-payments.html"><span class="icon">💰</span> Payments</a>
+    <div class="sidebar-label">Account</div>
+    <a href="owner-settings.html"><span class="icon">⚙️</span> Settings</a>
+  </nav>
+
+  <main class="main">
+    <div class="page-header-row">
+      <div class="page-header">
+        <h1>Customers</h1>
+        <p>All registered milk suppliers</p>
+      </div>
+      <div style="display:flex;gap:10px;align-items:center">
+        <div class="search-bar">
+          <span class="search-icon">🔍</span>
+          <input type="text" id="searchInput" placeholder="Search customer..." oninput="renderCards()">
+        </div>
+        <button class="btn btn-amber" onclick="openModal('addCustModal')">+ Add Customer</button>
+      </div>
+    </div>
+
+    <!-- FILTER TABS -->
+    <div style="display:flex;gap:8px;margin-bottom:20px">
+      <button class="btn btn-primary btn-sm" id="tabAll" onclick="setTab('all')">All</button>
+      <button class="btn btn-outline btn-sm" id="tabActive" onclick="setTab('active')">✅ Active</button>
+      <button class="btn btn-outline btn-sm" id="tabInactive" onclick="setTab('inactive')">⛔ Inactive</button>
+    </div>
+
+    <div class="cust-grid" id="custGrid"></div>
+  </main>
+</div>
+
+<!-- ADD CUSTOMER MODAL -->
+<div class="modal-overlay" id="addCustModal">
+  <div class="modal">
+    <div class="modal-title">👤 Add New Customer</div>
+    <div class="form-grid">
+      <div class="form-group"><label>Full Name</label><input type="text" id="ncName" placeholder="Ramesh Yadav"></div>
+      <div class="form-group"><label>Phone</label><input type="text" id="ncPhone" placeholder="9876543210"></div>
+      <div class="form-group"><label>Village</label><input type="text" id="ncVillage" placeholder="Govindpur"></div>
+      <div class="form-group"><label>Join Date</label><input type="date" id="ncJoin"></div>
+    </div>
+    <div class="modal-footer">
+      <button class="btn btn-outline" onclick="closeModal('addCustModal')">Cancel</button>
+      <button class="btn btn-primary" onclick="submitAddCust()">Add Customer</button>
+    </div>
+  </div>
+</div>
+
+<!-- VIEW CUSTOMER MODAL -->
+<div class="modal-overlay" id="viewCustModal">
+  <div class="modal" style="max-width:600px">
+    <div id="viewCustContent"></div>
+    <div class="modal-footer">
+      <button class="btn btn-outline" onclick="closeModal('viewCustModal')">Close</button>
+    </div>
+  </div>
+</div>
+
+<div class="toast-container" id="toastContainer"></div>
+<script src="../js/app.js"></script>
+<script>
+  const session = requireAuth('owner');
+  if(session){document.getElementById('ownerName').textContent=session.name;document.getElementById('ownerAvatar').textContent=session.name.split(' ').map(n=>n[0]).join('');}
+
+  let currentTab = 'all';
+  document.getElementById('ncJoin').value = todayStr();
+
+  function setTab(t) {
+    currentTab = t;
+    ['tabAll','tabActive','tabInactive'].forEach(id => {
+      document.getElementById(id).className = 'btn btn-outline btn-sm';
+    });
+    document.getElementById('tab'+t.charAt(0).toUpperCase()+t.slice(1)).className = 'btn btn-primary btn-sm';
+    renderCards();
+  }
+
+  function renderCards() {
+    const q = document.getElementById('searchInput').value.toLowerCase();
+    let customers = getCustomers();
+    if (currentTab === 'active') customers = customers.filter(c=>c.active);
+    if (currentTab === 'inactive') customers = customers.filter(c=>!c.active);
+    if (q) customers = customers.filter(c=>c.name.toLowerCase().includes(q)||c.village.toLowerCase().includes(q));
+
+    const grid = document.getElementById('custGrid');
+    if (!customers.length) {
+      grid.innerHTML = '<div class="empty-state" style="grid-column:1/-1"><div class="icon">👥</div><p>No customers found</p></div>';
+      return;
+    }
+    grid.innerHTML = customers.map(c => {
+      const stats = getCustomerStats(c.id, 30);
+      const initials = c.name.split(' ').map(n=>n[0]).join('').substr(0,2);
+      return `<div class="cust-card ${c.active?'':'inactive-overlay'}">
+        <div class="cust-card-header">
+          <div class="cust-big-avatar">${initials}</div>
+          <div style="flex:1">
+            <div class="cust-name">${c.name}</div>
+            <div class="cust-meta">📱 ${c.phone}</div>
+            <div style="margin-top:4px">
+              <span class="village-tag">🏘️ ${c.village}</span>
+              <span class="badge ${c.active?'badge-green':'badge-red'}" style="margin-left:6px">${c.active?'Active':'Inactive'}</span>
+            </div>
+          </div>
+        </div>
+        <div class="cust-stats">
+          <div class="cust-stat-box"><div class="v">${stats.totalQty}</div><div class="l">Total L</div></div>
+          <div class="cust-stat-box"><div class="v">${stats.avgFat}%</div><div class="l">Avg Fat</div></div>
+          <div class="cust-stat-box"><div class="v">₹${stats.totalAmount}</div><div class="l">30-day Pay</div></div>
+        </div>
+        <div class="cust-actions">
+          <button class="btn btn-outline btn-sm" onclick="viewCustomer('${c.id}')">📊 Details</button>
+          <button class="btn btn-primary btn-sm" onclick="toggleActive('${c.id}')">${c.active?'⛔ Deactivate':'✅ Activate'}</button>
+        </div>
+      </div>`;
+    }).join('');
+  }
+
+  function toggleActive(id) {
+    const customers = getCustomers();
+    const c = customers.find(x=>x.id===id);
+    if (!c) return;
+    c.active = !c.active;
+    DB.set('customers', customers);
+    toast(`${c.name} ${c.active?'activated':'deactivated'}`);
+    renderCards();
+  }
+
+  function viewCustomer(id) {
+    const c = getCustomers().find(x=>x.id===id);
+    if (!c) return;
+    const stats = getCustomerStats(id, 30);
+    const recs = getRecords().filter(r=>r.customerId===id).slice(0,7);
+    document.getElementById('viewCustContent').innerHTML = `
+      <div class="profile-bar" style="margin-bottom:16px">
+        <div class="profile-avatar">${c.name.split(' ').map(n=>n[0]).join('').substr(0,2)}</div>
+        <div class="profile-info"><h2>${c.name}</h2><p>📱 ${c.phone} · 🏘️ ${c.village}</p></div>
+        <div class="profile-badges"><span class="badge ${c.active?'badge-green':'badge-red'}">${c.active?'Active':'Inactive'}</span></div>
+      </div>
+      <div style="display:grid;grid-template-columns:1fr 1fr 1fr;gap:12px;margin-bottom:16px">
+        <div class="cust-stat-box"><div class="v">${stats.totalQty}L</div><div class="l">30-day Total</div></div>
+        <div class="cust-stat-box"><div class="v">${stats.avgQty}L</div><div class="l">Avg/Entry</div></div>
+        <div class="cust-stat-box"><div class="v">${stats.avgFat}%</div><div class="l">Avg Fat</div></div>
+      </div>
+      <div class="card-title" style="font-size:16px;margin-bottom:10px">Recent Entries</div>
+      <div class="table-wrap">
+        <table>
+          <thead><tr><th>Date</th><th>Shift</th><th>Qty</th><th>Fat</th><th>Amount</th></tr></thead>
+          <tbody>${recs.map(r=>`<tr>
+            <td>${formatDate(r.date)}</td>
+            <td><span class="badge ${r.shift==='morning'?'badge-blue':'badge-amber'}">${r.shift}</span></td>
+            <td>${r.quantity}L</td>
+            <td>${renderFatBar(r.fat)}</td>
+            <td>₹${r.amount}</td>
+          </tr>`).join('')}</tbody>
+        </table>
+      </div>`;
+    openModal('viewCustModal');
+  }
+
+  function submitAddCust() {
+    const name = document.getElementById('ncName').value.trim();
+    const phone = document.getElementById('ncPhone').value.trim();
+    const village = document.getElementById('ncVillage').value.trim();
+    const join = document.getElementById('ncJoin').value;
+    if (!name||!phone||!village) { toast('Fill all required fields','error'); return; }
+    const customers = getCustomers();
+    const newId = 'C' + String(customers.length+1).padStart(3,'0');
+    customers.push({ id:newId, name, phone, village, joinDate:join, active:true });
+    DB.set('customers', customers);
+    // Add login
+    const users = DB.get('users')||[];
+    const uname = name.split(' ')[0].toLowerCase();
+    users.push({ id:newId, name, role:'customer', username:uname, password:'cust123', customerId:newId });
+    DB.set('users', users);
+    closeModal('addCustModal');
+    toast(`${name} added! Login: ${uname}/cust123`);
+    renderCards();
+  }
+
+  renderCards();
+</script>
+</body>
+</html>

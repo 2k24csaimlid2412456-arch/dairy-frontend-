@@ -1,0 +1,149 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>Payments — Dairy Management</title>
+  <link rel="stylesheet" href="../css/style.css">
+  <style>
+    .payment-card { background:var(--white); border-radius:var(--radius); box-shadow:var(--shadow); padding:20px; margin-bottom:12px; display:flex; align-items:center; gap:16px; transition:box-shadow 0.2s; }
+    .payment-card:hover { box-shadow:var(--shadow-lg); }
+    .pay-avatar { width:44px;height:44px;background:var(--green-mid);border-radius:50%;display:flex;align-items:center;justify-content:center;font-weight:700;color:white;font-size:16px;flex-shrink:0; }
+    .pay-info { flex:1 }
+    .pay-name { font-weight:700; font-size:15px; }
+    .pay-meta { font-size:12px; color:#6B7280; margin-top:2px; }
+    .pay-amount { font-family:'Cormorant Garamond',serif; font-size:28px; font-weight:700; color:var(--green-deep); }
+    .pay-unit { font-size:11px; color:#9CA3AF; }
+    .period-selector { display:flex; gap:8px; align-items:center; flex-wrap:wrap; margin-bottom:20px; }
+  </style>
+</head>
+<body>
+
+<div class="topbar">
+  <a class="topbar-brand" href="owner-dashboard.html">
+    <div class="topbar-logo">🥛</div>
+    <div><div class="topbar-title">Shri Krishna Milk Dairy</div><div class="topbar-subtitle">Management System</div></div>
+  </a>
+  <div class="topbar-right">
+    <div class="topbar-user"><div class="avatar" id="ownerAvatar">VK</div><span id="ownerName">Owner</span></div>
+    <button class="btn-logout" onclick="logout()">Sign Out</button>
+  </div>
+</div>
+
+<div class="layout">
+  <nav class="sidebar">
+    <div class="sidebar-label">Main</div>
+    <a href="owner-dashboard.html"><span class="icon">🏠</span> Dashboard</a>
+    <a href="owner-records.html"><span class="icon">📋</span> Milk Records</a>
+    <a href="owner-customers.html"><span class="icon">👥</span> Customers</a>
+    <div class="sidebar-label">Reports</div>
+    <a href="owner-reports.html"><span class="icon">📊</span> Analytics</a>
+    <a href="owner-payments.html" class="active"><span class="icon">💰</span> Payments</a>
+    <div class="sidebar-label">Account</div>
+    <a href="owner-settings.html"><span class="icon">⚙️</span> Settings</a>
+  </nav>
+
+  <main class="main">
+    <div class="page-header">
+      <h1>Payment Summary</h1>
+      <p>Calculate and review supplier payouts</p>
+    </div>
+
+    <div class="alert alert-info">💡 Rate card: Base ₹28/L. Fat ≥6% → +₹6, ≥5% → +₹4, ≥4% → +₹2, ≥3.5% → ₹0, &lt;3.5% → −₹3</div>
+
+    <div class="period-selector">
+      <span style="font-weight:600;font-size:14px">Period:</span>
+      <button class="btn btn-primary btn-sm" id="pw7" onclick="setPeriod(7)">Last 7 Days</button>
+      <button class="btn btn-outline btn-sm" id="pw15" onclick="setPeriod(15)">Last 15 Days</button>
+      <button class="btn btn-outline btn-sm" id="pw30" onclick="setPeriod(30)">Last 30 Days</button>
+      <span style="color:#6B7280;font-size:13px" id="periodLabel"></span>
+    </div>
+
+    <!-- TOTAL PAYOUT CARD -->
+    <div style="background:linear-gradient(135deg,var(--green-deep),var(--green-mid));border-radius:var(--radius);padding:24px;color:var(--cream);margin-bottom:24px;display:flex;align-items:center;gap:20px">
+      <div style="font-size:48px">💰</div>
+      <div>
+        <div style="font-size:13px;opacity:0.75;text-transform:uppercase;letter-spacing:1px">Total Payout</div>
+        <div style="font-family:'Cormorant Garamond',serif;font-size:48px;font-weight:700;color:var(--amber-light)" id="totalPayout">₹0</div>
+        <div style="font-size:13px;color:var(--green-light)" id="payoutMeta">—</div>
+      </div>
+    </div>
+
+    <!-- PER CUSTOMER -->
+    <div class="card">
+      <div class="card-title"><span>👥</span> Per Supplier Breakdown</div>
+      <div id="paymentList"></div>
+    </div>
+
+    <!-- RATE TABLE -->
+    <div class="card">
+      <div class="card-title"><span>📋</span> Rate Card</div>
+      <div class="table-wrap">
+        <table>
+          <thead><tr><th>Fat % Range</th><th>Rate per Litre</th><th>Incentive</th></tr></thead>
+          <tbody>
+            <tr><td>6.0% and above</td><td><b>₹34/L</b></td><td><span class="badge badge-green">+₹6 Excellent</span></td></tr>
+            <tr><td>5.0% – 5.9%</td><td><b>₹32/L</b></td><td><span class="badge badge-green">+₹4 Very Good</span></td></tr>
+            <tr><td>4.0% – 4.9%</td><td><b>₹30/L</b></td><td><span class="badge badge-blue">+₹2 Good</span></td></tr>
+            <tr><td>3.5% – 3.9%</td><td><b>₹28/L</b></td><td><span class="badge badge-amber">Standard</span></td></tr>
+            <tr><td>Below 3.5%</td><td><b>₹25/L</b></td><td><span class="badge badge-red">−₹3 Low Fat</span></td></tr>
+          </tbody>
+        </table>
+      </div>
+    </div>
+  </main>
+</div>
+
+<script src="../js/app.js"></script>
+<script>
+  const session = requireAuth('owner');
+  if(session){document.getElementById('ownerName').textContent=session.name;document.getElementById('ownerAvatar').textContent=session.name.split(' ').map(n=>n[0]).join('');}
+
+  let period = 7;
+  function setPeriod(p) {
+    period = p;
+    [7,15,30].forEach(n => {
+      document.getElementById('pw'+n).className = n===p?'btn btn-primary btn-sm':'btn btn-outline btn-sm';
+    });
+    load();
+  }
+
+  function load() {
+    const cut = new Date(); cut.setDate(cut.getDate()-period);
+    const customers = getCustomers().filter(c=>c.active);
+    let total = 0;
+    const rows = customers.map(c => {
+      const recs = getRecords().filter(r=>r.customerId===c.id && new Date(r.date)>=cut);
+      const qty = +recs.reduce((a,r)=>a+r.quantity,0).toFixed(1);
+      const amt = +recs.reduce((a,r)=>a+r.amount,0).toFixed(2);
+      const fat = recs.length?+(recs.reduce((a,r)=>a+r.fat,0)/recs.length).toFixed(2):0;
+      total += amt;
+      return { c, qty, amt, fat, count:recs.length };
+    }).sort((a,b)=>b.amt-a.amt);
+
+    document.getElementById('totalPayout').textContent = '₹'+total.toFixed(2);
+    document.getElementById('payoutMeta').textContent = `${customers.length} suppliers · Last ${period} days · ${rows.reduce((a,r)=>a+r.count,0)} entries`;
+
+    const fromD = new Date(); fromD.setDate(fromD.getDate()-period);
+    document.getElementById('periodLabel').textContent = `${formatDate(fromD.toISOString().split('T')[0])} – ${formatDate(todayStr())}`;
+
+    document.getElementById('paymentList').innerHTML = rows.map(({c,qty,amt,fat,count}) => `
+      <div class="payment-card">
+        <div class="pay-avatar">${c.name.split(' ').map(n=>n[0]).join('').substr(0,2)}</div>
+        <div class="pay-info">
+          <div class="pay-name">${c.name}</div>
+          <div class="pay-meta">🏘️ ${c.village} · ${count} entries · ${qty}L · Avg Fat: ${fat}%</div>
+          <div style="margin-top:6px">${renderFatBar(fat)}</div>
+        </div>
+        <div style="text-align:right">
+          <div class="pay-amount">₹${amt}</div>
+          <div class="pay-unit">for ${period} days</div>
+          <div style="font-size:11px;color:#9CA3AF;margin-top:2px">₹${qty>0?(amt/qty).toFixed(1):0}/L avg</div>
+        </div>
+      </div>`).join('');
+  }
+
+  load();
+</script>
+</body>
+</html>

@@ -1,0 +1,250 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>Analytics — Dairy Management</title>
+  <link rel="stylesheet" href="../css/style.css">
+  <style>
+    .chart-container { position:relative; padding:0; background:var(--white); border-radius:var(--radius); box-shadow:var(--shadow); padding:24px; margin-bottom:24px; }
+    .bar-chart { display:flex; gap:6px; align-items:flex-end; height:180px; padding:10px 0; }
+    .bar-wrap { flex:1; display:flex;flex-direction:column;align-items:center;gap:4px; min-width:0; }
+    .bar { width:100%; border-radius:4px 4px 0 0; min-height:4px; transition:height 0.4s; background:var(--green-mid); position:relative; cursor:pointer; }
+    .bar:hover { background:var(--green-deep); }
+    .bar-label { font-size:10px; color:#9CA3AF; text-align:center; white-space:nowrap; overflow:hidden; text-overflow:ellipsis; max-width:100%; }
+    .bar-val { font-size:10px; font-weight:600; color:var(--green-deep); }
+    .fat-chart { display:flex; gap:6px; align-items:flex-end; height:140px; padding:10px 0; }
+    .fat-bar-inner { width:100%; border-radius:4px 4px 0 0; background:var(--amber); min-height:4px; }
+    .fat-bar-inner.high { background:var(--green-light); }
+    .fat-bar-inner.low { background:var(--terracotta); }
+    .legend { display:flex; gap:16px; flex-wrap:wrap; margin-bottom:12px; }
+    .legend-item { display:flex; align-items:center; gap:6px; font-size:12px; color:#6B7280; }
+    .legend-dot { width:10px; height:10px; border-radius:2px; }
+    .customer-compare { display:grid; grid-template-columns:1fr 1fr; gap:20px; }
+    @media(max-width:700px){ .customer-compare { grid-template-columns:1fr; } }
+    .rank-row { display:flex; align-items:center; gap:10px; padding:8px 0; border-bottom:1px solid #F5F0E8; }
+    .rank-num { font-family:'Cormorant Garamond',serif; font-size:22px; font-weight:700; color:#9CA3AF; width:28px; }
+    .rank-bar { flex:1; height:8px; background:#E5E0D8; border-radius:4px; overflow:hidden; }
+    .rank-fill { height:100%; background:var(--green-light); border-radius:4px; }
+  </style>
+</head>
+<body>
+
+<div class="topbar">
+  <a class="topbar-brand" href="owner-dashboard.html">
+    <div class="topbar-logo">🥛</div>
+    <div><div class="topbar-title">Shri Krishna Milk Dairy</div><div class="topbar-subtitle">Management System</div></div>
+  </a>
+  <div class="topbar-right">
+    <div class="topbar-user"><div class="avatar" id="ownerAvatar">VK</div><span id="ownerName">Owner</span></div>
+    <button class="btn-logout" onclick="logout()">Sign Out</button>
+  </div>
+</div>
+
+<div class="layout">
+  <nav class="sidebar">
+    <div class="sidebar-label">Main</div>
+    <a href="owner-dashboard.html"><span class="icon">🏠</span> Dashboard</a>
+    <a href="owner-records.html"><span class="icon">📋</span> Milk Records</a>
+    <a href="owner-customers.html"><span class="icon">👥</span> Customers</a>
+    <div class="sidebar-label">Reports</div>
+    <a href="owner-reports.html" class="active"><span class="icon">📊</span> Analytics</a>
+    <a href="owner-payments.html"><span class="icon">💰</span> Payments</a>
+    <div class="sidebar-label">Account</div>
+    <a href="owner-settings.html"><span class="icon">⚙️</span> Settings</a>
+  </nav>
+
+  <main class="main">
+    <div class="page-header">
+      <h1>Analytics & Reports</h1>
+      <p>Milk collection trends and supplier performance</p>
+    </div>
+
+    <!-- PERIOD SELECTOR -->
+    <div style="display:flex;gap:8px;margin-bottom:24px">
+      <button class="btn btn-primary btn-sm" id="p7" onclick="setPeriod(7)">7 Days</button>
+      <button class="btn btn-outline btn-sm" id="p14" onclick="setPeriod(14)">14 Days</button>
+      <button class="btn btn-outline btn-sm" id="p30" onclick="setPeriod(30)">30 Days</button>
+    </div>
+
+    <!-- SUMMARY STATS -->
+    <div class="stats-grid" id="summaryStats"></div>
+
+    <!-- CHARTS ROW -->
+    <div class="two-col">
+
+      <!-- DAILY COLLECTION CHART -->
+      <div class="chart-container">
+        <div class="card-title"><span>📈</span> Daily Milk Collection (Litres)</div>
+        <div class="legend">
+          <span class="legend-item"><span class="legend-dot" style="background:var(--green-mid)"></span>Quantity (L)</span>
+        </div>
+        <div class="bar-chart" id="dailyChart"></div>
+      </div>
+
+      <!-- FAT TREND -->
+      <div class="chart-container">
+        <div class="card-title"><span>🧪</span> Average Fat % Trend</div>
+        <div class="legend">
+          <span class="legend-item"><span class="legend-dot" style="background:var(--green-light)"></span>≥5% Excellent</span>
+          <span class="legend-item"><span class="legend-dot" style="background:var(--amber)"></span>3.5-5% Good</span>
+          <span class="legend-item"><span class="legend-dot" style="background:var(--terracotta)"></span>&lt;3.5% Low</span>
+        </div>
+        <div class="fat-chart" id="fatChart"></div>
+      </div>
+
+    </div>
+
+    <!-- CUSTOMER COMPARISON -->
+    <div class="customer-compare">
+
+      <!-- TOP BY QUANTITY -->
+      <div class="card">
+        <div class="card-title"><span>🏆</span> Top Suppliers by Volume</div>
+        <div id="topByVolume"></div>
+      </div>
+
+      <!-- TOP BY FAT -->
+      <div class="card">
+        <div class="card-title"><span>🧪</span> Best Fat % Suppliers</div>
+        <div id="topByFat"></div>
+      </div>
+
+    </div>
+
+    <!-- VILLAGE BREAKDOWN -->
+    <div class="card">
+      <div class="card-title"><span>🏘️</span> Village-wise Summary</div>
+      <div class="table-wrap">
+        <table>
+          <thead><tr><th>Village</th><th>Suppliers</th><th>Total Milk (L)</th><th>Avg Fat %</th><th>Total Amount ₹</th></tr></thead>
+          <tbody id="villageTable"></tbody>
+        </table>
+      </div>
+    </div>
+  </main>
+</div>
+
+<script src="../js/app.js"></script>
+<script>
+  const session = requireAuth('owner');
+  if(session){document.getElementById('ownerName').textContent=session.name;document.getElementById('ownerAvatar').textContent=session.name.split(' ').map(n=>n[0]).join('');}
+
+  let currentPeriod = 7;
+
+  function setPeriod(p) {
+    currentPeriod = p;
+    [7,14,30].forEach(n => {
+      document.getElementById('p'+n).className = n===p ? 'btn btn-primary btn-sm' : 'btn btn-outline btn-sm';
+    });
+    loadAll();
+  }
+
+  function getDaysData(days) {
+    const result = [];
+    for (let i=days-1; i>=0; i--) {
+      const d = new Date(); d.setDate(d.getDate()-i);
+      const dateStr = d.toISOString().split('T')[0];
+      const label = d.toLocaleDateString('en-IN',{day:'2-digit',month:'short'});
+      const recs = getRecords().filter(r=>r.date===dateStr);
+      const qty = +recs.reduce((a,r)=>a+r.quantity,0).toFixed(1);
+      const fat = recs.length ? +(recs.reduce((a,r)=>a+r.fat,0)/recs.length).toFixed(2) : 0;
+      const amt = +recs.reduce((a,r)=>a+r.amount,0).toFixed(2);
+      result.push({ dateStr, label, qty, fat, amt, count:recs.length });
+    }
+    return result;
+  }
+
+  function loadAll() {
+    const days = getDaysData(currentPeriod);
+    const allRecs = (() => {
+      const cut = new Date(); cut.setDate(cut.getDate()-currentPeriod);
+      return getRecords().filter(r=>new Date(r.date)>=cut);
+    })();
+
+    // Summary stats
+    const totalQty = +allRecs.reduce((a,r)=>a+r.quantity,0).toFixed(1);
+    const avgFat = allRecs.length ? +(allRecs.reduce((a,r)=>a+r.fat,0)/allRecs.length).toFixed(2) : 0;
+    const totalAmt = +allRecs.reduce((a,r)=>a+r.amount,0).toFixed(2);
+    const avgDaily = days.length ? +(totalQty/days.length).toFixed(1) : 0;
+    document.getElementById('summaryStats').innerHTML = `
+      <div class="stat-card"><div class="stat-label">Total Collection</div><div class="stat-value">${totalQty}</div><div class="stat-unit">Litres</div></div>
+      <div class="stat-card amber"><div class="stat-label">Avg Daily Collection</div><div class="stat-value">${avgDaily}</div><div class="stat-unit">Litres/day</div></div>
+      <div class="stat-card terra"><div class="stat-label">Avg Fat %</div><div class="stat-value">${avgFat}</div><div class="stat-unit">% Fat</div></div>
+      <div class="stat-card deep"><div class="stat-label">Total Payout</div><div class="stat-value">₹${totalAmt}</div><div class="stat-unit">Rupees</div></div>
+    `;
+
+    // Daily chart
+    const maxQty = Math.max(...days.map(d=>d.qty), 1);
+    document.getElementById('dailyChart').innerHTML = days.map(d => `
+      <div class="bar-wrap">
+        <div class="bar-val">${d.qty>0?d.qty:''}</div>
+        <div class="bar" style="height:${(d.qty/maxQty*150)}px" title="${d.label}: ${d.qty}L"></div>
+        <div class="bar-label">${d.label}</div>
+      </div>`).join('');
+
+    // Fat chart
+    const maxFat = 8;
+    document.getElementById('fatChart').innerHTML = days.map(d => `
+      <div class="bar-wrap">
+        <div class="bar-val">${d.fat>0?d.fat:''}</div>
+        <div class="fat-bar-inner ${d.fat>=5?'high':d.fat<3.5?'low':''}" style="height:${(d.fat/maxFat*120)}px" title="Fat: ${d.fat}%"></div>
+        <div class="bar-label">${d.label}</div>
+      </div>`).join('');
+
+    // Customer rankings
+    const customers = getCustomers().filter(c=>c.active);
+    const cut2 = new Date(); cut2.setDate(cut2.getDate()-currentPeriod);
+    const withStats = customers.map(c => {
+      const recs = getRecords().filter(r=>r.customerId===c.id&&new Date(r.date)>=cut2);
+      return { ...c, qty: +recs.reduce((a,r)=>a+r.quantity,0).toFixed(1), fat: recs.length?+(recs.reduce((a,r)=>a+r.fat,0)/recs.length).toFixed(2):0 };
+    });
+
+    const byVol = [...withStats].sort((a,b)=>b.qty-a.qty);
+    const maxVol = byVol[0]?.qty||1;
+    document.getElementById('topByVolume').innerHTML = byVol.slice(0,5).map((c,i)=>`
+      <div class="rank-row">
+        <div class="rank-num">${i+1}</div>
+        <div style="flex:1">
+          <div style="font-weight:600;font-size:14px">${c.name}</div>
+          <div class="rank-bar"><div class="rank-fill" style="width:${(c.qty/maxVol*100)}%"></div></div>
+        </div>
+        <div style="font-family:'Cormorant Garamond',serif;font-size:20px;font-weight:700;color:var(--green-deep)">${c.qty}L</div>
+      </div>`).join('');
+
+    const byFat = [...withStats].filter(c=>c.fat>0).sort((a,b)=>b.fat-a.fat);
+    const maxFatV = byFat[0]?.fat||1;
+    document.getElementById('topByFat').innerHTML = byFat.slice(0,5).map((c,i)=>`
+      <div class="rank-row">
+        <div class="rank-num">${i+1}</div>
+        <div style="flex:1">
+          <div style="font-weight:600;font-size:14px">${c.name}</div>
+          <div class="rank-bar"><div class="rank-fill" style="width:${(c.fat/maxFatV*100)}%;background:var(--amber)"></div></div>
+        </div>
+        <div style="font-family:'Cormorant Garamond',serif;font-size:20px;font-weight:700;color:var(--amber)">${c.fat}%</div>
+      </div>`).join('');
+
+    // Village breakdown
+    const villages = {};
+    customers.forEach(c => {
+      const recs = getRecords().filter(r=>r.customerId===c.id&&new Date(r.date)>=cut2);
+      if (!villages[c.village]) villages[c.village] = { suppliers:0, qty:0, fat:[], amt:0 };
+      villages[c.village].suppliers++;
+      villages[c.village].qty += recs.reduce((a,r)=>a+r.quantity,0);
+      villages[c.village].fat.push(...recs.map(r=>r.fat));
+      villages[c.village].amt += recs.reduce((a,r)=>a+r.amount,0);
+    });
+    document.getElementById('villageTable').innerHTML = Object.entries(villages).map(([v,d])=>`
+      <tr>
+        <td><b>${v}</b></td>
+        <td>${d.suppliers}</td>
+        <td>${d.qty.toFixed(1)}</td>
+        <td>${d.fat.length?+(d.fat.reduce((a,b)=>a+b,0)/d.fat.length).toFixed(2):0}%</td>
+        <td>₹${d.amt.toFixed(2)}</td>
+      </tr>`).join('');
+  }
+
+  loadAll();
+</script>
+</body>
+</html>

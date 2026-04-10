@@ -1,0 +1,316 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>Owner Dashboard — Milk Dairy</title>
+  <link rel="stylesheet" href="../css/style.css">
+  <style>
+    .quick-entry { background: linear-gradient(135deg,#1A3C2B,#2D6A4F); border-radius: var(--radius); padding: 24px; color: var(--cream); margin-bottom: 24px; }
+    .quick-entry h3 { font-family: 'Cormorant Garamond',serif; font-size: 22px; margin-bottom: 16px; color: var(--amber-light); }
+    .quick-entry .form-group label { color: rgba(255,255,255,0.75); }
+    .quick-entry .form-group input,
+    .quick-entry .form-group select { background: rgba(255,255,255,0.12); border-color: rgba(255,255,255,0.2); color: var(--cream); }
+    .quick-entry .form-group input::placeholder { color: rgba(255,255,255,0.4); }
+    .quick-entry .form-group input:focus,
+    .quick-entry .form-group select:focus { background: rgba(255,255,255,0.18); border-color: var(--amber); }
+    .quick-entry .form-group select option { background: var(--green-deep); color: var(--cream); }
+    .today-badge { background: var(--amber); color: white; padding: 3px 10px; border-radius: 20px; font-size: 12px; font-weight: 700; }
+    .customer-mini-card { display: flex; align-items: center; gap: 12px; padding: 10px 0; border-bottom: 1px solid #F0EDE8; }
+    .customer-mini-card:last-child { border: none; }
+    .cmc-avatar { width: 38px; height: 38px; background: var(--green-light); border-radius: 50%; display: flex; align-items: center; justify-content: center; font-weight: 700; color: white; font-size: 14px; flex-shrink: 0; }
+    .cmc-name { font-weight: 600; font-size: 14px; }
+    .cmc-village { font-size: 12px; color: #9CA3AF; }
+    .cmc-qty { margin-left: auto; font-family: 'Cormorant Garamond', serif; font-size: 20px; font-weight: 700; color: var(--green-deep); }
+    .cmc-unit { font-size: 11px; color: #9CA3AF; }
+    .activity-item { display: flex; gap: 12px; padding: 10px 0; border-bottom: 1px solid #F5F0E8; align-items: flex-start; }
+    .activity-dot { width: 10px; height: 10px; background: var(--green-light); border-radius: 50%; margin-top: 5px; flex-shrink: 0; }
+    .activity-dot.amber { background: var(--amber); }
+    .activity-text { font-size: 13px; }
+    .activity-time { font-size: 11px; color: #9CA3AF; }
+  </style>
+</head>
+<body>
+
+<!-- TOPBAR -->
+<div class="topbar">
+  <a class="topbar-brand" href="owner-dashboard.html">
+    <div class="topbar-logo">🥛</div>
+    <div>
+      <div class="topbar-title">Shri Krishna Milk Dairy</div>
+      <div class="topbar-subtitle">Management System</div>
+    </div>
+  </a>
+  <div class="topbar-right">
+    <div class="topbar-user">
+      <div class="avatar" id="ownerAvatar">VK</div>
+      <span id="ownerName">Vijay Kumar</span>
+    </div>
+    <button class="btn-logout" onclick="logout()">Sign Out</button>
+  </div>
+</div>
+
+<div class="layout">
+  <!-- SIDEBAR -->
+  <nav class="sidebar">
+    <div class="sidebar-label">Main</div>
+    <a href="owner-dashboard.html" class="active"><span class="icon">🏠</span> Dashboard</a>
+    <a href="owner-records.html"><span class="icon">📋</span> Milk Records</a>
+    <a href="owner-customers.html"><span class="icon">👥</span> Customers</a>
+    <div class="sidebar-label">Reports</div>
+    <a href="owner-reports.html"><span class="icon">📊</span> Analytics</a>
+    <a href="owner-payments.html"><span class="icon">💰</span> Payments</a>
+    <div class="sidebar-label">Account</div>
+    <a href="owner-settings.html"><span class="icon">⚙️</span> Settings</a>
+  </nav>
+
+  <!-- MAIN -->
+  <main class="main">
+    <div class="page-header-row">
+      <div class="page-header">
+        <h1>Good Morning! 🌄</h1>
+        <p id="todayLabel">Today: —</p>
+      </div>
+      <div style="display:flex;gap:10px">
+        <button class="btn btn-outline btn-sm" onclick="window.location.href='owner-records.html'">📋 All Records</button>
+        <button class="btn btn-amber" onclick="openModal('addModal')">+ Add Entry</button>
+      </div>
+    </div>
+
+    <!-- STATS -->
+    <div class="stats-grid">
+      <div class="stat-card fade-in fade-in-1">
+        <div class="stat-label">Today's Collection</div>
+        <div class="stat-value" id="statTodayQty">—</div>
+        <div class="stat-unit">Litres</div>
+        <div class="stat-change" id="statTodayCount">— entries today</div>
+      </div>
+      <div class="stat-card amber fade-in fade-in-2">
+        <div class="stat-label">Avg Fat % Today</div>
+        <div class="stat-value" id="statTodayFat">—</div>
+        <div class="stat-unit">% Fat</div>
+        <div class="stat-change" id="statFatLabel">—</div>
+      </div>
+      <div class="stat-card terra fade-in fade-in-3">
+        <div class="stat-label">Today's Amount</div>
+        <div class="stat-value" id="statTodayAmt">—</div>
+        <div class="stat-unit">₹ Rupees</div>
+        <div class="stat-change" id="statSuppliers">— suppliers</div>
+      </div>
+      <div class="stat-card deep fade-in fade-in-4">
+        <div class="stat-label">Monthly Total</div>
+        <div class="stat-value" id="statMonthly">—</div>
+        <div class="stat-unit">Litres this month</div>
+        <div class="stat-change">Active customers: <span id="statActive">—</span></div>
+      </div>
+    </div>
+
+    <!-- TWO COL -->
+    <div class="two-col">
+
+      <!-- TODAY'S RECORDS -->
+      <div class="card fade-in">
+        <div class="card-title"><span>📋</span> Today's Entries
+          <span class="today-badge" id="todayCountBadge">0</span>
+        </div>
+        <div id="todayRecordsList">
+          <div class="empty-state"><div class="icon">📭</div><p>No entries yet today</p></div>
+        </div>
+      </div>
+
+      <!-- TOP SUPPLIERS -->
+      <div>
+        <div class="card fade-in">
+          <div class="card-title"><span>🏆</span> Top Suppliers (30 days)</div>
+          <div id="topSuppliersList"></div>
+        </div>
+        <div class="card fade-in">
+          <div class="card-title"><span>🔔</span> Recent Activity</div>
+          <div id="activityList"></div>
+        </div>
+      </div>
+
+    </div>
+  </main>
+</div>
+
+<!-- ADD ENTRY MODAL -->
+<div class="modal-overlay" id="addModal">
+  <div class="modal">
+    <div class="modal-title">➕ Add Milk Entry</div>
+    <div class="form-grid">
+      <div class="form-group">
+        <label>Customer</label>
+        <select id="addCustomer"></select>
+      </div>
+      <div class="form-group">
+        <label>Date</label>
+        <input type="date" id="addDate">
+      </div>
+      <div class="form-group">
+        <label>Shift</label>
+        <select id="addShift">
+          <option value="morning">🌅 Morning</option>
+          <option value="evening">🌆 Evening</option>
+        </select>
+      </div>
+      <div class="form-group">
+        <label>Quantity (Litres)</label>
+        <input type="number" id="addQty" step="0.1" min="0.1" max="100" placeholder="e.g. 5.5">
+      </div>
+      <div class="form-group">
+        <label>Fat % (CLR)</label>
+        <input type="number" id="addFat" step="0.1" min="1" max="9" placeholder="e.g. 4.5">
+      </div>
+      <div class="form-group">
+        <label>SNF %</label>
+        <input type="number" id="addSnf" step="0.1" min="6" max="11" placeholder="e.g. 8.5">
+      </div>
+    </div>
+    <div id="ratePreview" style="background:#F0F7F3;border-radius:8px;padding:12px;margin-top:14px;font-size:13px;color:#2D6A4F;display:none">
+      <strong>Rate: ₹<span id="previewRate">0</span>/L</strong> &nbsp;·&nbsp; Amount: <strong>₹<span id="previewAmt">0</span></strong>
+    </div>
+    <div class="modal-footer">
+      <button class="btn btn-outline" onclick="closeModal('addModal')">Cancel</button>
+      <button class="btn btn-primary" onclick="submitEntry()">Save Entry</button>
+    </div>
+  </div>
+</div>
+
+<div class="toast-container" id="toastContainer"></div>
+
+<script src="../js/app.js"></script>
+<script>
+  const session = requireAuth('owner');
+  if (session) {
+    document.getElementById('ownerName').textContent = session.name;
+    document.getElementById('ownerAvatar').textContent = session.name.split(' ').map(n=>n[0]).join('');
+  }
+
+  // Today label
+  document.getElementById('todayLabel').textContent = 'Today: ' + formatDate(todayStr());
+
+  function loadStats() {
+    const ts = getTodayStats();
+    document.getElementById('statTodayQty').textContent = ts.totalQty;
+    document.getElementById('statTodayFat').textContent = ts.avgFat || '—';
+    document.getElementById('statTodayAmt').textContent = '₹' + ts.totalAmount;
+    document.getElementById('statTodayCount').textContent = ts.count + ' entries today';
+    document.getElementById('statFatLabel').textContent = ts.avgFat ? fatLabel(ts.avgFat) : '—';
+    document.getElementById('statSuppliers').textContent = ts.suppliers + ' suppliers';
+    document.getElementById('statMonthly').textContent = getMonthlyTotal();
+    document.getElementById('statActive').textContent = getCustomers().filter(c=>c.active).length;
+  }
+
+  function loadTodayRecords() {
+    const today = todayStr();
+    const recs = getRecords().filter(r => r.date === today).slice(0, 10);
+    const customers = getCustomers();
+    const el = document.getElementById('todayRecordsList');
+    document.getElementById('todayCountBadge').textContent = recs.length;
+    if (!recs.length) {
+      el.innerHTML = '<div class="empty-state"><div class="icon">📭</div><p>No entries yet today</p></div>';
+      return;
+    }
+    el.innerHTML = recs.map(r => {
+      const c = customers.find(x=>x.id===r.customerId) || {};
+      return `<div class="customer-mini-card">
+        <div class="cmc-avatar">${(c.name||'?').split(' ').map(n=>n[0]).join('').substr(0,2)}</div>
+        <div>
+          <div class="cmc-name">${c.name||r.customerId}</div>
+          <div class="cmc-village">${r.shift==='morning'?'🌅':'🌆'} ${r.shift} · Fat: ${r.fat}%</div>
+        </div>
+        <div style="margin-left:auto;text-align:right">
+          <div class="cmc-qty">${r.quantity}L</div>
+          <div class="cmc-unit">₹${r.amount}</div>
+        </div>
+      </div>`;
+    }).join('');
+  }
+
+  function loadTopSuppliers() {
+    const customers = getCustomers().filter(c=>c.active);
+    const withStats = customers.map(c => ({ ...c, stats: getCustomerStats(c.id, 30) }));
+    withStats.sort((a,b) => b.stats.totalQty - a.stats.totalQty);
+    const el = document.getElementById('topSuppliersList');
+    el.innerHTML = withStats.slice(0,5).map((c,i) =>
+      `<div class="customer-mini-card">
+        <div style="font-size:18px;width:24px">${ ['🥇','🥈','🥉','4️⃣','5️⃣'][i]}</div>
+        <div class="cmc-avatar">${c.name.split(' ').map(n=>n[0]).join('').substr(0,2)}</div>
+        <div>
+          <div class="cmc-name">${c.name}</div>
+          <div class="cmc-village">${c.village} · Avg fat: ${c.stats.avgFat}%</div>
+        </div>
+        <div style="margin-left:auto;text-align:right">
+          <div class="cmc-qty">${c.stats.totalQty}L</div>
+          <div class="cmc-unit">30 days</div>
+        </div>
+      </div>`
+    ).join('');
+  }
+
+  function loadActivity() {
+    const recent = getRecords().slice(0, 6);
+    const customers = getCustomers();
+    document.getElementById('activityList').innerHTML = recent.map(r => {
+      const c = customers.find(x=>x.id===r.customerId) || {};
+      return `<div class="activity-item">
+        <div class="activity-dot ${r.shift==='morning'?'':'amber'}"></div>
+        <div>
+          <div class="activity-text"><b>${c.name||r.customerId}</b> — ${r.quantity}L, Fat ${r.fat}%</div>
+          <div class="activity-time">${formatDate(r.date)} · ${r.shift}</div>
+        </div>
+      </div>`;
+    }).join('');
+  }
+
+  // Populate add modal
+  function populateAddModal() {
+    const sel = document.getElementById('addCustomer');
+    const customers = getCustomers().filter(c=>c.active);
+    sel.innerHTML = customers.map(c=>`<option value="${c.id}">${c.name} (${c.village})</option>`).join('');
+    document.getElementById('addDate').value = todayStr();
+    // Live rate preview
+    ['addQty','addFat'].forEach(id => document.getElementById(id).addEventListener('input', updatePreview));
+  }
+
+  function updatePreview() {
+    const qty = parseFloat(document.getElementById('addQty').value);
+    const fat = parseFloat(document.getElementById('addFat').value);
+    if (qty && fat) {
+      const rate = calcRate(fat);
+      const amt = +(qty * rate).toFixed(2);
+      document.getElementById('previewRate').textContent = rate;
+      document.getElementById('previewAmt').textContent = amt;
+      document.getElementById('ratePreview').style.display = 'block';
+    }
+  }
+
+  function submitEntry() {
+    const cId = document.getElementById('addCustomer').value;
+    const date = document.getElementById('addDate').value;
+    const shift = document.getElementById('addShift').value;
+    const qty = parseFloat(document.getElementById('addQty').value);
+    const fat = parseFloat(document.getElementById('addFat').value);
+    const snf = parseFloat(document.getElementById('addSnf').value) || 8.5;
+    if (!cId || !date || !qty || !fat) { toast('Please fill all required fields', 'error'); return; }
+    if (fat < 1 || fat > 9) { toast('Fat % should be between 1–9', 'error'); return; }
+    if (qty <= 0 || qty > 200) { toast('Invalid quantity', 'error'); return; }
+    const rec = { id: genId(), customerId: cId, date, shift, quantity: qty, fat, snf, rate: 0, amount: 0, addedBy: 'owner', timestamp: new Date().toISOString() };
+    saveRecord(rec);
+    closeModal('addModal');
+    toast('Entry saved successfully!');
+    loadAll();
+    // Reset
+    document.getElementById('addQty').value = '';
+    document.getElementById('addFat').value = '';
+    document.getElementById('addSnf').value = '';
+    document.getElementById('ratePreview').style.display = 'none';
+  }
+
+  function loadAll() { loadStats(); loadTodayRecords(); loadTopSuppliers(); loadActivity(); }
+  loadAll();
+  populateAddModal();
+</script>
+</body>
+</html>

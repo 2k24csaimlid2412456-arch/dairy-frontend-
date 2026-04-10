@@ -1,0 +1,132 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>My Records — Milk Supplier</title>
+  <link rel="stylesheet" href="../css/style.css">
+</head>
+<body>
+<div class="topbar">
+  <a class="topbar-brand" href="../index.html">
+    <div class="topbar-logo">🥛</div>
+    <div><div class="topbar-title">Shri Krishna Milk Dairy</div><div class="topbar-subtitle">Supplier Portal</div></div>
+  </a>
+  <div class="topbar-right">
+    <div class="topbar-user"><div class="avatar" id="custAvatar">RY</div><span id="custName">Farmer</span></div>
+    <button class="btn-logout" onclick="logout()">Sign Out</button>
+  </div>
+</div>
+<div style="background:var(--white);border-bottom:2px solid var(--cream-dark);padding:0 24px;display:flex;gap:0">
+  <a href="customer-dashboard.html" style="padding:14px 20px;text-decoration:none;font-size:14px;font-weight:600;border-bottom:3px solid transparent;color:#6B7280">🏠 Dashboard</a>
+  <a href="customer-records.html" style="padding:14px 20px;text-decoration:none;font-size:14px;font-weight:600;border-bottom:3px solid var(--green-deep);color:var(--green-deep)">📋 My Records</a>
+  <a href="customer-payments.html" style="padding:14px 20px;text-decoration:none;font-size:14px;font-weight:600;border-bottom:3px solid transparent;color:#6B7280">💰 Payments</a>
+</div>
+<main style="padding:28px 32px;max-width:1000px;margin:0 auto">
+  <div class="page-header-row">
+    <div class="page-header"><h1>My Supply Records</h1><p>Your complete milk supply history</p></div>
+  </div>
+
+  <!-- FILTERS -->
+  <div style="display:flex;gap:12px;align-items:flex-end;flex-wrap:wrap;margin-bottom:20px">
+    <div>
+      <label style="font-size:11px;font-weight:600;color:#6B7280;display:block;margin-bottom:4px">FROM</label>
+      <input type="date" id="filterFrom" style="padding:8px 12px;border:2px solid #E5E0D8;border-radius:8px;font-family:'DM Sans',sans-serif;font-size:13px;background:var(--cream);outline:none">
+    </div>
+    <div>
+      <label style="font-size:11px;font-weight:600;color:#6B7280;display:block;margin-bottom:4px">TO</label>
+      <input type="date" id="filterTo" style="padding:8px 12px;border:2px solid #E5E0D8;border-radius:8px;font-family:'DM Sans',sans-serif;font-size:13px;background:var(--cream);outline:none">
+    </div>
+    <div>
+      <label style="font-size:11px;font-weight:600;color:#6B7280;display:block;margin-bottom:4px">SHIFT</label>
+      <select id="filterShift" style="padding:8px 12px;border:2px solid #E5E0D8;border-radius:8px;font-family:'DM Sans',sans-serif;font-size:13px;background:var(--cream);outline:none">
+        <option value="">All Shifts</option>
+        <option value="morning">🌅 Morning</option>
+        <option value="evening">🌆 Evening</option>
+      </select>
+    </div>
+    <button class="btn btn-primary btn-sm" onclick="load()">Filter</button>
+    <button class="btn btn-outline btn-sm" onclick="reset()">Reset</button>
+  </div>
+
+  <!-- SUMMARY -->
+  <div style="background:#F0F7F3;border-radius:10px;padding:14px 18px;display:flex;gap:24px;flex-wrap:wrap;margin-bottom:18px" id="summary"></div>
+
+  <div class="card">
+    <div class="card-title"><span>📋</span> Records <span id="countLbl" style="font-size:14px;color:#6B7280;font-family:'DM Sans',sans-serif"></span></div>
+    <div class="table-wrap">
+      <table>
+        <thead>
+          <tr>
+            <th>Date</th>
+            <th>Shift</th>
+            <th>Quantity (L)</th>
+            <th>Fat %</th>
+            <th>SNF %</th>
+            <th>Rate ₹/L</th>
+            <th>Amount ₹</th>
+          </tr>
+        </thead>
+        <tbody id="tbody"></tbody>
+      </table>
+    </div>
+  </div>
+</main>
+<script src="../js/app.js"></script>
+<script>
+  const session = requireAuth('customer');
+  document.getElementById('custName').textContent = session.name;
+  document.getElementById('custAvatar').textContent = session.name.split(' ').map(n=>n[0]).join('');
+  const cId = session.customerId;
+
+  function init() {
+    const from = new Date(); from.setDate(from.getDate()-30);
+    document.getElementById('filterFrom').value = from.toISOString().split('T')[0];
+    document.getElementById('filterTo').value = todayStr();
+    load();
+  }
+
+  function load() {
+    let recs = getRecords().filter(r=>r.customerId===cId);
+    const from = document.getElementById('filterFrom').value;
+    const to = document.getElementById('filterTo').value;
+    const shift = document.getElementById('filterShift').value;
+    if (from) recs = recs.filter(r=>r.date>=from);
+    if (to) recs = recs.filter(r=>r.date<=to);
+    if (shift) recs = recs.filter(r=>r.shift===shift);
+    recs.sort((a,b)=>b.date.localeCompare(a.date));
+
+    document.getElementById('countLbl').textContent = `(${recs.length} entries)`;
+    const totalQty = +recs.reduce((a,r)=>a+r.quantity,0).toFixed(1);
+    const avgFat = recs.length?+(recs.reduce((a,r)=>a+r.fat,0)/recs.length).toFixed(2):0;
+    const totalAmt = +recs.reduce((a,r)=>a+r.amount,0).toFixed(2);
+    document.getElementById('summary').innerHTML = `
+      <div style="text-align:center"><div style="font-family:'Cormorant Garamond',serif;font-size:22px;font-weight:700;color:var(--green-deep)">${recs.length}</div><div style="font-size:11px;color:#6B7280;text-transform:uppercase">Entries</div></div>
+      <div style="text-align:center"><div style="font-family:'Cormorant Garamond',serif;font-size:22px;font-weight:700;color:var(--green-deep)">${totalQty}L</div><div style="font-size:11px;color:#6B7280;text-transform:uppercase">Total Milk</div></div>
+      <div style="text-align:center"><div style="font-family:'Cormorant Garamond',serif;font-size:22px;font-weight:700;color:var(--amber)">${avgFat}%</div><div style="font-size:11px;color:#6B7280;text-transform:uppercase">Avg Fat</div></div>
+      <div style="text-align:center"><div style="font-family:'Cormorant Garamond',serif;font-size:22px;font-weight:700;color:var(--green-mid)">₹${totalAmt}</div><div style="font-size:11px;color:#6B7280;text-transform:uppercase">Total Earned</div></div>
+    `;
+    document.getElementById('tbody').innerHTML = recs.length ? recs.map(r=>`
+      <tr>
+        <td>${formatDate(r.date)}</td>
+        <td><span class="badge ${r.shift==='morning'?'badge-blue':'badge-amber'}">${r.shift==='morning'?'🌅 Morning':'🌆 Evening'}</span></td>
+        <td><b>${r.quantity}</b></td>
+        <td>${renderFatBar(r.fat)}</td>
+        <td>${r.snf||'—'}%</td>
+        <td>₹${r.rate}</td>
+        <td><b>₹${r.amount}</b></td>
+      </tr>`).join('') : `<tr><td colspan="7" style="text-align:center;padding:40px;color:#9CA3AF">No records for this period</td></tr>`;
+  }
+
+  function reset() {
+    const from = new Date(); from.setDate(from.getDate()-30);
+    document.getElementById('filterFrom').value = from.toISOString().split('T')[0];
+    document.getElementById('filterTo').value = todayStr();
+    document.getElementById('filterShift').value = '';
+    load();
+  }
+
+  init();
+</script>
+</body>
+</html>
